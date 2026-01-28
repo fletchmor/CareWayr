@@ -162,7 +162,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       {/* Header */}
-      <header className="bg-white border-b border-gray-100">
+      <header className="bg-teal-600 border-b border-teal-700">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -171,13 +171,13 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                 alt="CarefullyCare"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold text-gray-900">
+              <span className="text-xl font-semibold text-white">
                 CarefullyCare
               </span>
             </div>
             <button
               onClick={onBack}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+              className="flex items-center gap-2 text-white/90 hover:text-white transition-colors"
             >
               <ArrowLeft className="size-4" />
               Back

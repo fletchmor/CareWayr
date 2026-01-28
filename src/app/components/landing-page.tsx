@@ -1,7 +1,6 @@
 import { motion } from "motion/react";
 import {
   Search,
-  Shield,
   Star,
   Clock,
   MapPin,
@@ -23,12 +22,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       title: "Smart Search",
       description:
         "Find daycares by location, price, age group, and ratings with our intelligent filters.",
-    },
-    {
-      icon: Shield,
-      title: "Verified Reviews",
-      description:
-        "Read authentic reviews from real parents to make informed decisions.",
     },
     {
       icon: Clock,
@@ -65,14 +58,13 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
   const stats = [
     { value: "500+", label: "Daycare Centers" },
     { value: "10,000+", label: "Happy Families" },
-    { value: "4.8", label: "Average Rating" },
     { value: "24/7", label: "Support" },
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-teal-600 backdrop-blur-md border-b border-teal-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -81,33 +73,33 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 alt="CarefullyCare"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold text-gray-900">
+              <span className="text-xl font-semibold text-white">
                 CarefullyCare
               </span>
             </div>
             <div className="hidden md:flex items-center gap-8">
               <a
                 href="#features"
-                className="text-gray-600 hover:text-gray-900 transition-colors"
+                className="text-white/90 hover:text-white transition-colors"
               >
                 Features
               </a>
               <a
                 href="#how-it-works"
-                className="text-gray-600 hover:text-gray-900 transition-colors"
+                className="text-white/90 hover:text-white transition-colors"
               >
                 How It Works
               </a>
               <a
                 href="#mission"
-                className="text-gray-600 hover:text-gray-900 transition-colors"
+                className="text-white/90 hover:text-white transition-colors"
               >
                 Our Mission
               </a>
             </div>
             <button
               onClick={onGetStarted}
-              className="bg-blue-600 text-white px-5 py-2 rounded-full font-medium hover:bg-blue-700 transition-colors"
+              className="bg-white text-teal-600 px-5 py-2 rounded-full font-medium hover:bg-teal-50 transition-colors"
             >
               Find Daycare
             </button>
@@ -184,22 +176,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   </div>
                 </div>
               </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: 0.7 }}
-                className="absolute -right-6 bottom-1/4 bg-white rounded-xl shadow-lg p-4 hidden lg:block"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-yellow-100 p-2 rounded-lg">
-                    <Star className="size-5 text-yellow-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">4.8 Average</p>
-                    <p className="text-sm text-gray-500">Parent Rating</p>
-                  </div>
-                </div>
-              </motion.div>
             </motion.div>
           </div>
         </div>
@@ -208,7 +184,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
       {/* Stats Section */}
       <section className="py-12 bg-white border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-3 gap-8 max-w-3xl mx-auto">
             {stats.map((stat, index) => (
               <motion.div
                 key={stat.label}
@@ -246,7 +222,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               perfect daycare for your family.
             </p>
           </motion.div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid md:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <motion.div
                 key={feature.title}
@@ -423,14 +399,14 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
               {/* Matthew info */}
               <p>
-                Matthew Baker, Data Mapping and Spatial Design Expert
+                Matthew Baker - Data Mapping and Spatial Design Expert
                 Matthew is the Sr. GIS Manager for Denver Public Schools, managing the spatial data infrastructure for the District under the Department of Planning and Analysis. 
                 Working as a mini-urban planning firm, the team supports the analysis used by the District to plan for new schools and boundary changes, analyzing demographic changes, mapping, analysis, reporting, data maintenance and delivery to the enterprise. 
               </p>
 
               {/* My info */}
               <p>
-                Fletcher Morris
+                Fletcher Morris - Self-taught full-stack developer
               </p>
 
               </div>
