@@ -1,7 +1,7 @@
 import {
   X,
   MapPin,
-  Clock,
+  Phone,
   Users,
   Calendar,
   ClipboardCheck,
@@ -18,35 +18,35 @@ interface DaycareDetailProps {
 
 export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    if (!dateString) return "N/A";
+    // Handle MM/DD/YY format from API
+    const parts = dateString.split("/");
+    if (parts.length === 3) {
+      const [month, day, year] = parts;
+      const fullYear = parseInt(year) > 50 ? `19${year}` : `20${year}`;
+      return new Date(`${fullYear}-${month}-${day}`).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+    }
+    return dateString;
   };
 
   return (
     <div className="bg-white h-full flex flex-col">
-      {/* Header with image */}
-      <div className="relative h-48 shrink-0">
-        <img
-          src={daycare.image}
-          alt={daycare.name}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+      {/* Header */}
+      <div className="relative bg-teal-600 p-6 shrink-0">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 bg-white/90 hover:bg-white p-2 rounded-full transition-colors"
+          className="absolute top-4 right-4 bg-white/20 hover:bg-white/30 p-2 rounded-full transition-colors"
         >
-          <X className="size-5 text-gray-700" />
+          <X className="size-5 text-white" />
         </button>
-        <div className="absolute bottom-4 left-4 right-4">
-          <h2 className="text-xl font-bold text-white mb-1">{daycare.name}</h2>
-          <div className="flex items-center gap-1 text-white/90 text-sm">
-            <MapPin className="size-4" />
-            <span>{daycare.address}</span>
-          </div>
+        <h2 className="text-xl font-bold text-white mb-2 pr-12">{daycare.name}</h2>
+        <div className="flex items-center gap-1 text-white/90 text-sm">
+          <MapPin className="size-4" />
+          <span>{daycare.address}</span>
         </div>
       </div>
 
@@ -56,39 +56,41 @@ export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div className="bg-gray-50 rounded-xl p-4">
             <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
-              <Clock className="size-4" />
-              Hours
+              <Phone className="size-4" />
+              Phone
             </div>
             <p className="font-semibold text-gray-900">
-              {daycare.openTime} - {daycare.closeTime}
+              {daycare.phone || "N/A"}
             </p>
           </div>
           <div className="bg-gray-50 rounded-xl p-4">
             <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
               <Users className="size-4" />
-              Ages
+              Capacity
             </div>
-            <p className="font-semibold text-gray-900">{daycare.ageRange}</p>
+            <p className="font-semibold text-gray-900">{daycare.capacity} children</p>
           </div>
         </div>
 
-        {/* Description */}
-        <div className="mb-6">
-          <h3 className="font-semibold text-gray-900 mb-2">About</h3>
-          <p className="text-gray-600 leading-relaxed">{daycare.description}</p>
+        {/* Distance */}
+        <div className="bg-teal-50 rounded-xl p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <span className="text-teal-700">Distance from your location</span>
+            <span className="font-bold text-teal-700">{daycare.distance} miles</span>
+          </div>
         </div>
 
         {/* Facility & Compliance Info */}
-        <div className="bg-blue-50 rounded-xl p-5 mb-6">
+        <div className="bg-teal-50 rounded-xl p-5 mb-6">
           <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Building2 className="size-5 text-blue-600" />
+            <Building2 className="size-5 text-teal-600" />
             Facility Information
           </h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="bg-white p-2 rounded-lg">
-                  <Users className="size-5 text-blue-600" />
+                  <Users className="size-5 text-teal-600" />
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Facility Capacity</p>
@@ -102,7 +104,7 @@ export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="bg-white p-2 rounded-lg">
-                  <Calendar className="size-5 text-blue-600" />
+                  <Calendar className="size-5 text-teal-600" />
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">First Licensed</p>
@@ -176,17 +178,19 @@ export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(daycare.address)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-blue-700 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-teal-700 transition-colors"
           >
             Get Directions
             <ExternalLink className="size-4" />
           </a>
-          <button
-            onClick={onClose}
-            className="px-6 py-3 rounded-xl font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
-          >
-            Close
-          </button>
+          {daycare.phone && (
+            <a
+              href={`tel:${daycare.phone}`}
+              className="px-6 py-3 rounded-xl font-medium border border-teal-200 text-teal-700 hover:bg-teal-50 transition-colors"
+            >
+              Call
+            </a>
+          )}
         </div>
       </div>
     </div>

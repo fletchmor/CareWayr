@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2 } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
@@ -7,471 +7,28 @@ import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
-
-// Daycare coordinates for Livermore/Tri-Valley area
-const daycareCoordinates: Record<string, { lat: number; lng: number }> = {
-  "1": { lat: 37.6762, lng: -121.7654 },  // Livermore
-  "2": { lat: 37.6845, lng: -121.7789 },  // Livermore
-  "3": { lat: 37.6698, lng: -121.7512 },  // Livermore
-  "4": { lat: 37.6921, lng: -121.7834 },  // Livermore
-  "5": { lat: 37.6587, lng: -121.7423 },  // Livermore
-  "6": { lat: 37.7021, lng: -121.9352 },  // Dublin
-  "7": { lat: 37.7156, lng: -121.9287 },  // Dublin
-  "8": { lat: 37.6984, lng: -121.9156 },  // Dublin
-  "9": { lat: 37.6623, lng: -121.8745 },  // Pleasanton
-  "10": { lat: 37.6578, lng: -121.8912 }, // Pleasanton
-  "11": { lat: 37.6734, lng: -121.8823 }, // Pleasanton
-  "12": { lat: 37.6489, lng: -121.8654 }, // Pleasanton
-  "13": { lat: 37.6856, lng: -121.8978 }, // Pleasanton
-  "14": { lat: 37.7234, lng: -121.9456 }, // Dublin
-  "15": { lat: 37.7312, lng: -121.9234 }, // Dublin
-  "16": { lat: 37.8045, lng: -121.9712 }, // San Ramon
-  "17": { lat: 37.7823, lng: -121.9534 }, // San Ramon
-  "18": { lat: 37.7956, lng: -121.9823 }, // San Ramon
-  "19": { lat: 37.6234, lng: -121.7156 }, // Livermore (south)
-  "20": { lat: 37.7534, lng: -122.0234 }, // Castro Valley
-  "21": { lat: 37.6712, lng: -121.6234 }, // Tracy
-  "22": { lat: 37.7389, lng: -121.4423 }, // Tracy
-  "23": { lat: 37.6956, lng: -121.5867 }, // Mountain House
-  "24": { lat: 37.5623, lng: -121.9823 }, // Fremont
-  "25": { lat: 37.5478, lng: -121.9656 }, // Fremont
-};
-
-// Livermore/Tri-Valley area daycare data
-const triValleyDaycares: Daycare[] = [
-  {
-    id: "1",
-    name: "KinderCare Learning Center - Livermore",
-    image: "https://images.unsplash.com/photo-1587323655395-b1c77a12c89a?w=800&auto=format&fit=crop&q=60",
-    distance: 0.4,
-    address: "1362 Railroad Avenue, Livermore, CA 94550",
-    price: 2200,
-    ageRange: "Infants (0-1)",
-    capacity: 85,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Full-service childcare center offering infant through pre-K programs with a focus on school readiness and developmental milestones.",
-    firstLicensedDate: "1998-06-15",
-    lastInspectionDate: "2024-10-22",
-    totalInspections: 52,
-    totalComplaints: 0
-  },
-  {
-    id: "2",
-    name: "Bright Horizons at Livermore",
-    image: "https://images.unsplash.com/photo-1615489548573-8165c2c35e1b?w=800&auto=format&fit=crop&q=60",
-    distance: 0.8,
-    address: "2580 Constitution Drive, Livermore, CA 94551",
-    price: 2450,
-    ageRange: "Toddlers (1-3)",
-    capacity: 120,
-    openTime: "7:00 AM",
-    closeTime: "6:00 PM",
-    description: "Award-winning early education program with STEM curriculum and experienced teachers. Part of the nationally recognized Bright Horizons family.",
-    firstLicensedDate: "2005-03-20",
-    lastInspectionDate: "2024-11-15",
-    totalInspections: 38,
-    totalComplaints: 0
-  },
-  {
-    id: "3",
-    name: "The Growing Tree Preschool",
-    image: "https://images.unsplash.com/photo-1557322888-f5e5bda275bf?w=800&auto=format&fit=crop&q=60",
-    distance: 1.2,
-    address: "543 Olivina Avenue, Livermore, CA 94551",
-    price: 1850,
-    ageRange: "Preschool (3-5)",
-    capacity: 48,
-    openTime: "7:30 AM",
-    closeTime: "5:30 PM",
-    description: "Play-based learning environment focusing on social-emotional development and kindergarten readiness in a nurturing setting.",
-    firstLicensedDate: "2001-09-10",
-    lastInspectionDate: "2024-09-28",
-    totalInspections: 46,
-    totalComplaints: 1
-  },
-  {
-    id: "4",
-    name: "Little Explorers Academy",
-    image: "https://images.unsplash.com/photo-1557452765-5b57d100c1dc?w=800&auto=format&fit=crop&q=60",
-    distance: 1.5,
-    address: "1987 First Street, Livermore, CA 94550",
-    price: 2100,
-    ageRange: "Toddlers (1-3)",
-    capacity: 65,
-    openTime: "6:30 AM",
-    closeTime: "6:00 PM",
-    description: "Discovery-based curriculum encouraging curiosity and exploration. Outdoor learning garden and sensory play areas.",
-    firstLicensedDate: "2012-04-05",
-    lastInspectionDate: "2024-12-01",
-    totalInspections: 24,
-    totalComplaints: 0
-  },
-  {
-    id: "5",
-    name: "Sunshine Kids Child Care",
-    image: "https://images.unsplash.com/photo-1567405258710-35a7015252c0?w=800&auto=format&fit=crop&q=60",
-    distance: 2.1,
-    address: "4055 East Avenue, Livermore, CA 94550",
-    price: 1750,
-    ageRange: "Infants (0-1)",
-    capacity: 40,
-    openTime: "7:00 AM",
-    closeTime: "6:00 PM",
-    description: "Family-owned childcare center providing loving care for infants and toddlers with low teacher-to-child ratios.",
-    firstLicensedDate: "1995-11-30",
-    lastInspectionDate: "2024-08-15",
-    totalInspections: 58,
-    totalComplaints: 0
-  },
-  {
-    id: "6",
-    name: "The Learning Experience - Dublin",
-    image: "https://images.unsplash.com/photo-1617656698728-857894d6343e?w=800&auto=format&fit=crop&q=60",
-    distance: 5.8,
-    address: "7494 San Ramon Road, Dublin, CA 94568",
-    price: 2350,
-    ageRange: "Preschool (3-5)",
-    capacity: 150,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Proprietary L.E.A.P. curriculum with interactive learning bubbles. State-of-the-art facility with enrichment programs.",
-    firstLicensedDate: "2015-08-12",
-    lastInspectionDate: "2024-11-20",
-    totalInspections: 18,
-    totalComplaints: 0
-  },
-  {
-    id: "7",
-    name: "Primrose School of Dublin",
-    image: "https://images.unsplash.com/photo-1564429238817-393bd4286b2d?w=800&auto=format&fit=crop&q=60",
-    distance: 6.2,
-    address: "4211 Grafton Street, Dublin, CA 94568",
-    price: 2500,
-    ageRange: "Toddlers (1-3)",
-    capacity: 180,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Balanced Learning curriculum promoting character development and academic excellence. Beautiful purpose-built facility.",
-    firstLicensedDate: "2018-02-28",
-    lastInspectionDate: "2024-10-05",
-    totalInspections: 14,
-    totalComplaints: 0
-  },
-  {
-    id: "8",
-    name: "Dublin KinderCare",
-    image: "https://images.unsplash.com/photo-1567746455504-cb3213f8f5b8?w=800&auto=format&fit=crop&q=60",
-    distance: 5.5,
-    address: "6767 Rickenbacker Drive, Dublin, CA 94568",
-    price: 2200,
-    ageRange: "School Age (5+)",
-    capacity: 95,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Before and after school care with homework help, enrichment activities, and summer camp programs.",
-    firstLicensedDate: "2002-07-15",
-    lastInspectionDate: "2024-09-12",
-    totalInspections: 44,
-    totalComplaints: 1
-  },
-  {
-    id: "9",
-    name: "Hacienda Child Development Center",
-    image: "https://images.unsplash.com/photo-1501686637-b7aa9c48a882?w=800&auto=format&fit=crop&q=60",
-    distance: 4.2,
-    address: "5600 Stoneridge Mall Road, Pleasanton, CA 94588",
-    price: 2400,
-    ageRange: "Infants (0-1)",
-    capacity: 200,
-    openTime: "6:00 AM",
-    closeTime: "7:00 PM",
-    description: "Corporate childcare center serving Hacienda Business Park. Extended hours and backup care available.",
-    firstLicensedDate: "1990-03-01",
-    lastInspectionDate: "2024-12-10",
-    totalInspections: 68,
-    totalComplaints: 0
-  },
-  {
-    id: "10",
-    name: "Bright Horizons at Pleasanton",
-    image: "https://images.unsplash.com/photo-1560130958-0ea787c275de?w=800&auto=format&fit=crop&q=60",
-    distance: 4.8,
-    address: "4060 Valley Avenue, Pleasanton, CA 94566",
-    price: 2550,
-    ageRange: "Preschool (3-5)",
-    capacity: 110,
-    openTime: "7:00 AM",
-    closeTime: "6:00 PM",
-    description: "Research-based curriculum with focus on early literacy and STEAM education. Outdoor learning spaces.",
-    firstLicensedDate: "2008-11-15",
-    lastInspectionDate: "2024-10-28",
-    totalInspections: 32,
-    totalComplaints: 0
-  },
-  {
-    id: "11",
-    name: "Valley Montessori School",
-    image: "https://images.unsplash.com/photo-1564429097439-e400382dc893?w=800&auto=format&fit=crop&q=60",
-    distance: 4.5,
-    address: "1273 N. Livermore Avenue, Livermore, CA 94551",
-    price: 2100,
-    ageRange: "Preschool (3-5)",
-    capacity: 75,
-    openTime: "8:00 AM",
-    closeTime: "5:30 PM",
-    description: "Authentic Montessori education with mixed-age classrooms and hands-on learning materials. Nature-based curriculum.",
-    firstLicensedDate: "1985-09-01",
-    lastInspectionDate: "2024-11-05",
-    totalInspections: 78,
-    totalComplaints: 0
-  },
-  {
-    id: "12",
-    name: "Little Oaks Preschool - Pleasanton",
-    image: "https://images.unsplash.com/photo-1567745566980-4378a3db17fc?w=800&auto=format&fit=crop&q=60",
-    distance: 3.8,
-    address: "4321 First Street, Pleasanton, CA 94566",
-    price: 1950,
-    ageRange: "Toddlers (1-3)",
-    capacity: 55,
-    openTime: "7:30 AM",
-    closeTime: "6:00 PM",
-    description: "Reggio Emilia-inspired program with project-based learning and artistic expression. Beautiful downtown location.",
-    firstLicensedDate: "2010-06-20",
-    lastInspectionDate: "2024-09-18",
-    totalInspections: 28,
-    totalComplaints: 0
-  },
-  {
-    id: "13",
-    name: "Children's Creative Learning Center",
-    image: "https://images.unsplash.com/photo-1759678444870-1f09f0d9e688?w=800&auto=format&fit=crop&q=60",
-    distance: 5.0,
-    address: "3755 Hopyard Road, Pleasanton, CA 94588",
-    price: 2250,
-    ageRange: "Infants (0-1)",
-    capacity: 90,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Full-service childcare from 6 weeks to kindergarten entry. Creative arts, music, and movement programs.",
-    firstLicensedDate: "1997-04-10",
-    lastInspectionDate: "2024-10-15",
-    totalInspections: 54,
-    totalComplaints: 1
-  },
-  {
-    id: "14",
-    name: "Kiddie Academy of Dublin",
-    image: "https://images.unsplash.com/photo-1586694680938-9682c9e1f736?w=800&auto=format&fit=crop&q=60",
-    distance: 6.5,
-    address: "8705 Davona Drive, Dublin, CA 94568",
-    price: 2300,
-    ageRange: "Toddlers (1-3)",
-    capacity: 130,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Life Essentials curriculum preparing children for school and life. Character education and healthy habits focus.",
-    firstLicensedDate: "2016-01-15",
-    lastInspectionDate: "2024-11-25",
-    totalInspections: 16,
-    totalComplaints: 0
-  },
-  {
-    id: "15",
-    name: "Stratford School - Dublin",
-    image: "https://images.unsplash.com/photo-1600880291319-1a7499c191e8?w=800&auto=format&fit=crop&q=60",
-    distance: 6.8,
-    address: "3800 Broder Boulevard, Dublin, CA 94568",
-    price: 2800,
-    ageRange: "Preschool (3-5)",
-    capacity: 200,
-    openTime: "7:00 AM",
-    closeTime: "6:00 PM",
-    description: "Advanced academics with focus on early reading, math, and science. Music, Mandarin, and computer classes included.",
-    firstLicensedDate: "2011-08-20",
-    lastInspectionDate: "2024-12-05",
-    totalInspections: 26,
-    totalComplaints: 0
-  },
-  {
-    id: "16",
-    name: "Tutor Time - San Ramon",
-    image: "https://images.unsplash.com/photo-1587323655395-b1c77a12c89a?w=800&auto=format&fit=crop&q=60",
-    distance: 9.2,
-    address: "2301 Camino Ramon, San Ramon, CA 94583",
-    price: 2400,
-    ageRange: "Infants (0-1)",
-    capacity: 140,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "LifeSmart curriculum with emphasis on confidence building and social skills. Secure facility with parent app.",
-    firstLicensedDate: "2003-05-12",
-    lastInspectionDate: "2024-10-02",
-    totalInspections: 42,
-    totalComplaints: 0
-  },
-  {
-    id: "17",
-    name: "KinderCare - San Ramon",
-    image: "https://images.unsplash.com/photo-1615489548573-8165c2c35e1b?w=800&auto=format&fit=crop&q=60",
-    distance: 8.5,
-    address: "9015 Alcosta Boulevard, San Ramon, CA 94583",
-    price: 2350,
-    ageRange: "Toddlers (1-3)",
-    capacity: 110,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Research-based curriculum with dedicated teachers and flexible scheduling options for busy families.",
-    firstLicensedDate: "1999-11-01",
-    lastInspectionDate: "2024-09-25",
-    totalInspections: 50,
-    totalComplaints: 1
-  },
-  {
-    id: "18",
-    name: "The Goddard School - San Ramon",
-    image: "https://images.unsplash.com/photo-1557322888-f5e5bda275bf?w=800&auto=format&fit=crop&q=60",
-    distance: 9.8,
-    address: "11550 Alcosta Boulevard, San Ramon, CA 94583",
-    price: 2600,
-    ageRange: "Preschool (3-5)",
-    capacity: 160,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "FLEX Learning Program with focus on STEAM education. State-of-the-art facility with enrichment activities.",
-    firstLicensedDate: "2014-03-25",
-    lastInspectionDate: "2024-11-18",
-    totalInspections: 20,
-    totalComplaints: 0
-  },
-  {
-    id: "19",
-    name: "Livermore Valley Charter Prep Preschool",
-    image: "https://images.unsplash.com/photo-1557452765-5b57d100c1dc?w=800&auto=format&fit=crop&q=60",
-    distance: 3.2,
-    address: "2451 Portola Avenue, Livermore, CA 94551",
-    price: 1650,
-    ageRange: "Preschool (3-5)",
-    capacity: 60,
-    openTime: "8:00 AM",
-    closeTime: "3:00 PM",
-    description: "Academic-focused preschool with seamless transition to charter elementary school. Small class sizes.",
-    firstLicensedDate: "2009-08-15",
-    lastInspectionDate: "2024-08-30",
-    totalInspections: 30,
-    totalComplaints: 0
-  },
-  {
-    id: "20",
-    name: "Creative Kids Learning Center - Castro Valley",
-    image: "https://images.unsplash.com/photo-1567405258710-35a7015252c0?w=800&auto=format&fit=crop&q=60",
-    distance: 12.5,
-    address: "20095 Redwood Road, Castro Valley, CA 94546",
-    price: 2150,
-    ageRange: "Toddlers (1-3)",
-    capacity: 85,
-    openTime: "7:00 AM",
-    closeTime: "6:00 PM",
-    description: "Arts-integrated curriculum fostering creativity and self-expression. Multilingual teachers on staff.",
-    firstLicensedDate: "2006-02-10",
-    lastInspectionDate: "2024-10-08",
-    totalInspections: 36,
-    totalComplaints: 0
-  },
-  {
-    id: "21",
-    name: "Tracy KinderCare",
-    image: "https://images.unsplash.com/photo-1617656698728-857894d6343e?w=800&auto=format&fit=crop&q=60",
-    distance: 15.2,
-    address: "1775 W. Lowell Avenue, Tracy, CA 95376",
-    price: 1950,
-    ageRange: "Infants (0-1)",
-    capacity: 120,
-    openTime: "6:00 AM",
-    closeTime: "6:30 PM",
-    description: "Comprehensive childcare with infant through school-age programs. Convenient location near I-580.",
-    firstLicensedDate: "2000-10-20",
-    lastInspectionDate: "2024-09-15",
-    totalInspections: 48,
-    totalComplaints: 1
-  },
-  {
-    id: "22",
-    name: "La Petite Academy - Tracy",
-    image: "https://images.unsplash.com/photo-1564429238817-393bd4286b2d?w=800&auto=format&fit=crop&q=60",
-    distance: 18.5,
-    address: "875 W. 11th Street, Tracy, CA 95376",
-    price: 1850,
-    ageRange: "Preschool (3-5)",
-    capacity: 100,
-    openTime: "6:30 AM",
-    closeTime: "6:00 PM",
-    description: "Learn, play, and grow curriculum with kindergarten preparation. Spanish language enrichment program.",
-    firstLicensedDate: "1998-04-05",
-    lastInspectionDate: "2024-11-02",
-    totalInspections: 52,
-    totalComplaints: 0
-  },
-  {
-    id: "23",
-    name: "Mountain House KinderCare",
-    image: "https://images.unsplash.com/photo-1567746455504-cb3213f8f5b8?w=800&auto=format&fit=crop&q=60",
-    distance: 14.8,
-    address: "551 S. Central Parkway, Mountain House, CA 95391",
-    price: 2100,
-    ageRange: "Toddlers (1-3)",
-    capacity: 130,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "New facility serving Mountain House community. Age-appropriate learning with experienced teachers.",
-    firstLicensedDate: "2019-06-01",
-    lastInspectionDate: "2024-12-08",
-    totalInspections: 10,
-    totalComplaints: 0
-  },
-  {
-    id: "24",
-    name: "Bright Horizons at Fremont",
-    image: "https://images.unsplash.com/photo-1501686637-b7aa9c48a882?w=800&auto=format&fit=crop&q=60",
-    distance: 18.2,
-    address: "47100 Bayside Parkway, Fremont, CA 94538",
-    price: 2650,
-    ageRange: "Infants (0-1)",
-    capacity: 175,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Premium childcare facility serving tech company employees. Backup care and flexible enrollment.",
-    firstLicensedDate: "2007-09-15",
-    lastInspectionDate: "2024-10-22",
-    totalInspections: 34,
-    totalComplaints: 0
-  },
-  {
-    id: "25",
-    name: "The Learning Experience - Fremont",
-    image: "https://images.unsplash.com/photo-1560130958-0ea787c275de?w=800&auto=format&fit=crop&q=60",
-    distance: 19.5,
-    address: "39675 Cedar Boulevard, Fremont, CA 94560",
-    price: 2450,
-    ageRange: "School Age (5+)",
-    capacity: 160,
-    openTime: "6:30 AM",
-    closeTime: "6:30 PM",
-    description: "Before and after school programs with enrichment activities. Summer camp and holiday care available.",
-    firstLicensedDate: "2017-03-10",
-    lastInspectionDate: "2024-11-12",
-    totalInspections: 14,
-    totalComplaints: 0
-  }
-];
+const API_URL = "http://localhost:3001";
 
 type AppView = "landing" | "needs-form" | "search";
 
 interface Filters {
   maxDistance: number;
-  ageGroups: string[];
+  daycareTypes: string[];
 }
+
+const DAYCARE_TYPES = [
+  { id: "infant", label: "Infant Care", maxCapacity: 20 },
+  { id: "preschool", label: "Preschool", minCapacity: 21, maxCapacity: 50 },
+  { id: "daycare", label: "Daycare Center", minCapacity: 51, maxCapacity: 100 },
+  { id: "large", label: "Large Daycare Center", minCapacity: 101 },
+];
+
+const getDaycareType = (capacity: number): string => {
+  if (capacity <= 20) return "infant";
+  if (capacity <= 50) return "preschool";
+  if (capacity <= 100) return "daycare";
+  return "large";
+};
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>("landing");
@@ -481,46 +38,66 @@ export default function App() {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<Filters>({
     maxDistance: 25,
-    ageGroups: []
+    daycareTypes: [],
+  });
+  const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
+
+  // API state
+  const [daycares, setDaycares] = useState<Daycare[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch daycares when search view is shown or filters change
+  useEffect(() => {
+    if (currentView !== "search") return;
+
+    const fetchDaycares = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(
+          `${API_URL}/api/daycares?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=${filters.maxDistance}&limit=100`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch daycares");
+        }
+        const data = await response.json();
+        setDaycares(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "An error occurred");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDaycares();
+  }, [currentView, filters.maxDistance]);
+
+  // Filter daycares by search query and type (client-side filtering)
+  const filteredDaycares = daycares.filter(daycare => {
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch = daycare.name.toLowerCase().includes(query) ||
+        daycare.address.toLowerCase().includes(query);
+      if (!matchesSearch) return false;
+    }
+
+    // Type filter
+    if (filters.daycareTypes.length > 0) {
+      const daycareType = getDaycareType(daycare.capacity);
+      if (!filters.daycareTypes.includes(daycareType)) return false;
+    }
+
+    return true;
   });
 
-  const ageGroupOptions = [
-    "Infants (0-1)",
-    "Toddlers (1-3)",
-    "Preschool (3-5)",
-    "School Age (5+)"
-  ];
-
-  // Filter and sort daycares
-  const filteredDaycares = useMemo(() => {
-    let filtered = triValleyDaycares.filter(daycare => {
-      // Search filter
-      const matchesSearch = daycare.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           daycare.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                           daycare.description.toLowerCase().includes(searchQuery.toLowerCase());
-
-      // Distance filter
-      const matchesDistance = daycare.distance <= filters.maxDistance;
-
-      // Age group filter
-      const matchesAgeGroup = filters.ageGroups.length === 0 ||
-                             filters.ageGroups.includes(daycare.ageRange);
-
-      return matchesSearch && matchesDistance && matchesAgeGroup;
-    });
-
-    // Sort by distance
-    filtered.sort((a, b) => a.distance - b.distance);
-    return filtered;
-  }, [searchQuery, filters]);
-
-  // Generate map URL
+  // Generate map URL with directions from default location to daycare
   const getMapUrl = () => {
-    if (selectedDaycare) {
-      const coords = daycareCoordinates[selectedDaycare.id];
-      if (coords) {
-        return `https://www.google.com/maps?q=${coords.lat},${coords.lng}&z=15&output=embed`;
-      }
+    const daycare = selectedDaycare || pinnedDaycare;
+    if (daycare && daycare.lat && daycare.lng) {
+      // Show directions from user location to daycare
+      return `https://www.google.com/maps?saddr=${USER_LOCATION.lat},${USER_LOCATION.lng}&daddr=${daycare.lat},${daycare.lng}&output=embed`;
     }
     return `https://www.google.com/maps?q=${USER_LOCATION.lat},${USER_LOCATION.lng}&z=12&output=embed`;
   };
@@ -543,7 +120,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 25 ? 1 : 0) + filters.ageGroups.length;
+  const activeFilterCount = (filters.maxDistance < 25 ? 1 : 0) + filters.daycareTypes.length;
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -601,7 +178,7 @@ export default function App() {
                     Maximum Distance
                   </label>
                   <div className="bg-gray-50 rounded-xl p-4">
-                    <div className="text-2xl font-bold text-blue-600 mb-2">
+                    <div className="text-2xl font-bold text-teal-600 mb-2">
                       {filters.maxDistance} miles
                     </div>
                     <input
@@ -610,7 +187,7 @@ export default function App() {
                       max="25"
                       value={filters.maxDistance}
                       onChange={(e) => setFilters({ ...filters, maxDistance: parseInt(e.target.value) })}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
                     />
                     <div className="flex justify-between text-xs text-gray-500 mt-2">
                       <span>1 mi</span>
@@ -619,30 +196,30 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Age Group Filter */}
+                {/* Daycare Type Filter */}
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-900 mb-3">
-                    Age Group
+                    Daycare Type
                   </label>
                   <div className="space-y-2">
-                    {ageGroupOptions.map((age) => (
+                    {DAYCARE_TYPES.map((type) => (
                       <button
-                        key={age}
+                        key={type.id}
                         onClick={() => {
                           setFilters({
                             ...filters,
-                            ageGroups: filters.ageGroups.includes(age)
-                              ? filters.ageGroups.filter(a => a !== age)
-                              : [...filters.ageGroups, age]
+                            daycareTypes: filters.daycareTypes.includes(type.id)
+                              ? filters.daycareTypes.filter(t => t !== type.id)
+                              : [...filters.daycareTypes, type.id]
                           });
                         }}
                         className={`w-full px-4 py-3 rounded-xl text-left font-medium transition-colors ${
-                          filters.ageGroups.includes(age)
-                            ? "bg-blue-600 text-white"
+                          filters.daycareTypes.includes(type.id)
+                            ? "bg-teal-600 text-white"
                             : "bg-gray-50 text-gray-700 hover:bg-gray-100"
                         }`}
                       >
-                        {age}
+                        {type.label}
                       </button>
                     ))}
                   </div>
@@ -652,14 +229,14 @@ export default function App() {
               {/* Filters Footer */}
               <div className="p-4 border-t border-gray-200 shrink-0 space-y-2">
                 <button
-                  onClick={() => setFilters({ maxDistance: 25, ageGroups: [] })}
+                  onClick={() => setFilters({ maxDistance: 25, daycareTypes: [] })}
                   className="w-full py-3 text-gray-600 hover:text-gray-900 font-medium transition-colors"
                 >
                   Reset Filters
                 </button>
                 <button
                   onClick={() => setShowFilters(false)}
-                  className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                  className="w-full py-3 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 transition-colors"
                 >
                   Show {filteredDaycares.length} Results
                 </button>
@@ -680,20 +257,20 @@ export default function App() {
                   placeholder="Search by name or address..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                 />
               </div>
               <button
                 onClick={() => setShowFilters(true)}
                 className={`px-4 py-3 rounded-xl border transition-colors flex items-center gap-2 ${
                   activeFilterCount > 0
-                    ? "bg-blue-50 border-blue-200 text-blue-700"
+                    ? "bg-teal-50 border-teal-200 text-teal-700"
                     : "bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100"
                 }`}
               >
                 <SlidersHorizontal className="size-5" />
                 {activeFilterCount > 0 && (
-                  <span className="bg-blue-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
+                  <span className="bg-teal-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
                     {activeFilterCount}
                   </span>
                 )}
@@ -711,7 +288,19 @@ export default function App() {
 
           {/* Results List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {filteredDaycares.length === 0 ? (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <Loader2 className="size-8 text-teal-600 animate-spin mb-4" />
+                <p className="text-gray-600">Loading daycares...</p>
+              </div>
+            ) : error ? (
+              <div className="text-center py-12">
+                <MapPin className="size-12 text-red-300 mx-auto mb-4" />
+                <p className="text-red-600 font-medium">Error loading daycares</p>
+                <p className="text-gray-500 text-sm mt-1">{error}</p>
+                <p className="text-gray-400 text-xs mt-2">Make sure the API server is running (npm run server)</p>
+              </div>
+            ) : filteredDaycares.length === 0 ? (
               <div className="text-center py-12">
                 <MapPin className="size-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-600">No daycare centers found</p>
@@ -723,7 +312,20 @@ export default function App() {
                   key={daycare.id}
                   daycare={daycare}
                   isSelected={selectedDaycare?.id === daycare.id}
-                  onClick={() => setSelectedDaycare(daycare)}
+                  isPinned={pinnedDaycare?.id === daycare.id}
+                  onClick={() => {
+                    setPinnedDaycare(daycare);
+                    setSelectedDaycare(daycare);
+                  }}
+                  onPinClick={() => {
+                    // Toggle pin - if already pinned, unpin it
+                    if (pinnedDaycare?.id === daycare.id) {
+                      setPinnedDaycare(null);
+                    } else {
+                      setPinnedDaycare(daycare);
+                    }
+                    setSelectedDaycare(null);
+                  }}
                 />
               ))
             )}
@@ -735,7 +337,9 @@ export default function App() {
           {selectedDaycare ? (
             <DaycareDetail
               daycare={selectedDaycare}
-              onClose={() => setSelectedDaycare(null)}
+              onClose={() => {
+                setSelectedDaycare(null);
+              }}
             />
           ) : (
             <div className="flex-1 relative">
@@ -747,12 +351,34 @@ export default function App() {
                 src={getMapUrl()}
                 allowFullScreen
               />
-              <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs">
-                <h3 className="font-semibold text-gray-900 mb-1">Select a daycare</h3>
-                <p className="text-sm text-gray-600">
-                  Click on a daycare from the list to view details and location
-                </p>
-              </div>
+              {/* Pinned daycare info box */}
+              {pinnedDaycare ? (
+                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-teal-100 p-2 rounded-lg shrink-0">
+                      <MapPin className="size-5 text-teal-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-gray-900 truncate">{pinnedDaycare.name}</h3>
+                      <p className="text-sm text-gray-500 truncate">{pinnedDaycare.address}</p>
+                      <p className="text-sm text-teal-600 font-medium mt-1">{pinnedDaycare.distance} mi away</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDaycare(pinnedDaycare)}
+                    className="w-full mt-3 bg-teal-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-teal-700 transition-colors text-sm"
+                  >
+                    View Details
+                  </button>
+                </div>
+              ) : (
+                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs">
+                  <h3 className="font-semibold text-gray-900 mb-1">Show on map</h3>
+                  <p className="text-sm text-gray-600">
+                    Click the map icon on any daycare card to see its location
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -763,7 +389,9 @@ export default function App() {
         <div className="md:hidden fixed inset-0 z-50 bg-white">
           <DaycareDetail
             daycare={selectedDaycare}
-            onClose={() => setSelectedDaycare(null)}
+            onClose={() => {
+              setSelectedDaycare(null);
+            }}
           />
         </div>
       )}

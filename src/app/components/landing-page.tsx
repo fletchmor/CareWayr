@@ -406,7 +406,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
               {/* My info */}
               <p>
-                Fletcher Morris - Self-taught full-stack developer
+                Fletcher Morris - Self-taught full-stack developer specializing in JavaScript, Node.js, React, and Golang.
+                Focused on building efficient, scalable applications.
               </p>
 
               </div>

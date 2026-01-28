@@ -1,74 +1,103 @@
-import { MapPin, Clock, ChevronRight } from "lucide-react";
+import { MapPin, ChevronRight, Map } from "lucide-react";
 
 export interface Daycare {
   id: string;
   name: string;
-  image: string;
-  distance: number;
+  licenseNumber?: string;
   address: string;
-  price: number;
-  ageRange: string;
+  distance: number;
   capacity: number;
-  openTime: string;
-  closeTime: string;
-  description: string;
+  phone?: string;
+  status?: string;
   // Compliance/Inspection fields
   firstLicensedDate: string;
   lastInspectionDate: string;
   totalInspections: number;
   totalComplaints: number;
+  // Location
+  lat: number;
+  lng: number;
+  // Optional fields (for backward compatibility)
+  image?: string;
+  price?: number;
+  ageRange?: string;
+  openTime?: string;
+  closeTime?: string;
+  description?: string;
 }
 
 interface DaycareCardProps {
   daycare: Daycare;
   isSelected?: boolean;
+  isPinned?: boolean;
   onClick: () => void;
+  onPinClick?: () => void;
 }
 
-export function DaycareCard({ daycare, isSelected, onClick }: DaycareCardProps) {
+export function DaycareCard({ daycare, isSelected, isPinned, onClick, onPinClick }: DaycareCardProps) {
   return (
-    <button
-      onClick={onClick}
+    <div
       className={`w-full bg-white rounded-xl overflow-hidden text-left transition-all border-2 ${
         isSelected
-          ? "border-blue-600 shadow-lg ring-2 ring-blue-100"
+          ? "border-teal-600 shadow-lg ring-2 ring-teal-100"
+          : isPinned
+          ? "border-teal-400 shadow-md"
           : "border-gray-100 hover:border-gray-200 hover:shadow-md"
       }`}
     >
-      <div className="flex">
-        <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0">
-          <img
-            src={daycare.image}
-            alt={daycare.name}
-            className="w-full h-full object-cover"
-          />
-        </div>
+      <div className="flex p-4">
+        {/* Map pin button */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onPinClick?.();
+          }}
+          className={`shrink-0 mr-3 p-2 rounded-lg transition-colors ${
+            isPinned
+              ? "bg-teal-100 text-teal-600"
+              : "bg-gray-100 text-gray-500 hover:bg-teal-50 hover:text-teal-600"
+          }`}
+          title="Show on map"
+        >
+          <Map className="size-5" />
+        </button>
 
-        <div className="flex-1 p-4 min-w-0">
+        {/* Main content - clickable for details */}
+        <button
+          onClick={onClick}
+          className="flex-1 min-w-0 text-left"
+        >
           <h3 className="font-semibold text-gray-900 mb-1 truncate">
             {daycare.name}
           </h3>
 
-          <div className="flex items-center gap-1 text-sm text-gray-500 mb-2">
+          <div className="flex items-center gap-1 text-sm text-gray-500 mb-1">
             <MapPin className="size-3.5 shrink-0" />
             <span className="truncate">{daycare.address}</span>
           </div>
 
+          {/* Daycare type based on capacity */}
+          <div className="text-xs text-teal-600 font-medium mb-2">
+            {daycare.capacity <= 20 ? "Infant Care" :
+             daycare.capacity <= 50 ? "Preschool" :
+             daycare.capacity <= 100 ? "Daycare Center" :
+             "Large Daycare Center"}
+          </div>
+
           <div className="flex items-center gap-3 text-sm text-gray-600">
             <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" />
-              {daycare.openTime} - {daycare.closeTime}
+              Capacity: {daycare.capacity}
             </span>
-            <span className="text-blue-600 font-medium">
+            <span className="text-teal-600 font-medium">
               {daycare.distance} mi
             </span>
           </div>
-        </div>
+        </button>
 
-        <div className="flex items-center pr-3">
-          <ChevronRight className={`size-5 transition-colors ${isSelected ? "text-blue-600" : "text-gray-400"}`} />
+        <div className="flex items-center pl-3">
+          <ChevronRight className={`size-5 transition-colors ${isSelected ? "text-teal-600" : "text-gray-400"}`} />
         </div>
       </div>
-    </button>
+    </div>
   );
 }
