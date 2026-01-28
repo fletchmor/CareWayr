@@ -1,8 +1,3 @@
-
-  # Daycare Finder App
-
-  This is a code bundle for Daycare Finder App. The original project is available at https://www.figma.com/design/nue2raDwCfC1Ze407yljcY/Daycare-Finder-App.
-
   ## Running the code
 
   Run `npm i` to install the dependencies.
