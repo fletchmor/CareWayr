@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -18,10 +18,17 @@ export interface Child {
   age: string;
 }
 
+export interface DaySchedule {
+  dayId: string;
+  startTime: string;
+  endTime: string;
+}
+
 export interface CareNeeds {
   children: Child[];
   careTypes: string[];
   daysNeeded: string[];
+  daySchedules: DaySchedule[];
   startTime: string;
   endTime: string;
   startDate: string;
@@ -72,13 +79,13 @@ const careTypeOptions = [
 ];
 
 const daysOfWeek = [
-  { id: "monday", label: "Mon" },
-  { id: "tuesday", label: "Tue" },
-  { id: "wednesday", label: "Wed" },
-  { id: "thursday", label: "Thu" },
-  { id: "friday", label: "Fri" },
-  { id: "saturday", label: "Sat" },
-  { id: "sunday", label: "Sun" },
+  { id: "monday", label: "Mon", fullLabel: "Monday" },
+  { id: "tuesday", label: "Tue", fullLabel: "Tuesday" },
+  { id: "wednesday", label: "Wed", fullLabel: "Wednesday" },
+  { id: "thursday", label: "Thu", fullLabel: "Thursday" },
+  { id: "friday", label: "Fri", fullLabel: "Friday" },
+  { id: "saturday", label: "Sat", fullLabel: "Saturday" },
+  { id: "sunday", label: "Sun", fullLabel: "Sunday" },
 ];
 
 const startDateOptions = [
@@ -106,9 +113,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
     { id: "1", age: "" },
   ]);
   const [careTypes, setCareTypes] = useState<string[]>([]);
-  const [daysNeeded, setDaysNeeded] = useState<string[]>([]);
-  const [startTime, setStartTime] = useState("08:00");
-  const [endTime, setEndTime] = useState("18:00");
+  const [daySchedules, setDaySchedules] = useState<DaySchedule[]>([]);
   const [startDate, setStartDate] = useState("");
 
   const addChild = () => {
@@ -134,11 +139,35 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   };
 
   const toggleDay = (dayId: string) => {
-    setDaysNeeded((prev) =>
-      prev.includes(dayId)
-        ? prev.filter((d) => d !== dayId)
-        : [...prev, dayId]
+    const exists = daySchedules.find((s) => s.dayId === dayId);
+    if (exists) {
+      setDaySchedules(daySchedules.filter((s) => s.dayId !== dayId));
+    } else {
+      setDaySchedules([
+        ...daySchedules,
+        { dayId, startTime: "08:00", endTime: "18:00" },
+      ]);
+    }
+  };
+
+  const updateDaySchedule = (
+    dayId: string,
+    field: "startTime" | "endTime",
+    value: string
+  ) => {
+    setDaySchedules(
+      daySchedules.map((s) =>
+        s.dayId === dayId ? { ...s, [field]: value } : s
+      )
     );
+  };
+
+  const isDaySelected = (dayId: string) => {
+    return daySchedules.some((s) => s.dayId === dayId);
+  };
+
+  const getDaySchedule = (dayId: string) => {
+    return daySchedules.find((s) => s.dayId === dayId);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -146,9 +175,10 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
     onSubmit({
       children,
       careTypes,
-      daysNeeded,
-      startTime,
-      endTime,
+      daysNeeded: daySchedules.map((s) => s.dayId),
+      daySchedules,
+      startTime: daySchedules[0]?.startTime || "08:00",
+      endTime: daySchedules[0]?.endTime || "18:00",
       startDate,
     });
   };
@@ -156,7 +186,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   const isFormValid =
     children.every((c) => c.age) &&
     careTypes.length > 0 &&
-    daysNeeded.length > 0 &&
+    daySchedules.length > 0 &&
     startDate;
 
   return (
@@ -310,7 +340,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
               </div>
             </motion.section>
 
-            {/* Days Needed Section */}
+            {/* Days Needed Section with Time Pickers */}
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -319,19 +349,19 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             >
               <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
                 <CalendarDays className="size-5 text-blue-600" />
-                Days of the Week
+                Days & Hours Needed
               </h2>
               <p className="text-gray-600 mb-4">
-                Which days do you need care?
+                Select the days you need care and set the hours for each day
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 mb-6">
                 {daysOfWeek.map((day) => (
                   <button
                     key={day.id}
                     type="button"
                     onClick={() => toggleDay(day.id)}
                     className={`px-6 py-3 rounded-xl font-medium transition-all ${
-                      daysNeeded.includes(day.id)
+                      isDaySelected(day.id)
                         ? "bg-blue-600 text-white"
                         : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
@@ -340,50 +370,83 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                   </button>
                 ))}
               </div>
-            </motion.section>
 
-            {/* Time Section */}
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
-            >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-                <Clock className="size-5 text-blue-600" />
-                Desired Hours
-              </h2>
-              <div className="grid sm:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Drop-off Time
-                  </label>
-                  <input
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Pick-up Time
-                  </label>
-                  <input
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-              </div>
+              {/* Time pickers for selected days */}
+              <AnimatePresence>
+                {daySchedules.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="space-y-4"
+                  >
+                    {daysOfWeek
+                      .filter((day) => isDaySelected(day.id))
+                      .map((day) => {
+                        const schedule = getDaySchedule(day.id);
+                        return (
+                          <motion.div
+                            key={day.id}
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="p-4 bg-blue-50 rounded-xl border border-blue-100"
+                          >
+                            <div className="flex items-center gap-2 mb-3">
+                              <Clock className="size-4 text-blue-600" />
+                              <span className="font-medium text-blue-900">
+                                {day.fullLabel}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  Drop-off
+                                </label>
+                                <input
+                                  type="time"
+                                  value={schedule?.startTime || "08:00"}
+                                  onChange={(e) =>
+                                    updateDaySchedule(
+                                      day.id,
+                                      "startTime",
+                                      e.target.value
+                                    )
+                                  }
+                                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                  Pick-up
+                                </label>
+                                <input
+                                  type="time"
+                                  value={schedule?.endTime || "18:00"}
+                                  onChange={(e) =>
+                                    updateDaySchedule(
+                                      day.id,
+                                      "endTime",
+                                      e.target.value
+                                    )
+                                  }
+                                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.section>
 
             {/* Start Date Section */}
             <motion.section
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
               className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
             >
               <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
@@ -412,7 +475,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.6 }}
+              transition={{ duration: 0.5, delay: 0.5 }}
               className="flex justify-center"
             >
               <button
