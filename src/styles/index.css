@@ -6,3 +6,8 @@
 .leaflet-routing-container {
   display: none;
 }
+
+/* Hide the Leaflet attribution */
+.leaflet-control-attribution {
+  display: none;
+}

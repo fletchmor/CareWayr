@@ -18,22 +18,22 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
   const features = [
     {
+      icon: MapPin,
+      title: "Neighborhood Focus",
+      description:
+        "Discover quality childcare options that suit your life.",
+    },
+    {
       icon: Search,
       title: "Smart Search",
       description:
-        "Find daycares by location, price, age group, and ratings with our intelligent filters.",
+        "Find childcares by location, price, age group, and ratings with our intelligent filters.",
     },
     {
       icon: Clock,
       title: "Real-Time Availability",
       description:
         "See current openings and schedule tours directly through our platform.",
-    },
-    {
-      icon: MapPin,
-      title: "Neighborhood Focus",
-      description:
-        "Discover quality childcare options right in your neighborhood.",
     },
   ];
 
@@ -64,11 +64,11 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             <div className="flex items-center gap-3">
               <img
                 src="/logo.png"
-                alt="CarefullyCare"
+                alt="Carefullycare"
                 className="h-10 w-auto rounded-lg"
               />
               <span className="text-xl font-semibold text-white">
-                CarefullyCare
+                Carefullycare
               </span>
             </div>
             <div className="hidden md:flex items-center gap-8">
@@ -95,7 +95,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               onClick={onGetStarted}
               className="bg-white text-teal-600 px-5 py-2 rounded-full font-medium hover:bg-teal-50 transition-colors"
             >
-              Find Daycare
+              Find Childcare
             </button>
           </div>
         </div>
@@ -116,7 +116,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                 Find the Perfect{" "}
-                <span className="text-blue-600">Daycare</span> for Your Little
+                <span className="text-blue-600">Childcare</span> for Your Little
                 One
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
@@ -185,7 +185,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             transition={{ duration: 0.5 }}
             className="text-xl sm:text-2xl text-gray-700 text-center leading-relaxed font-medium"
           >
-            CarefullyCare.com was born of the idea that everyone should have access to child care, no matter what your economic status, employment status, the hours you work, where you work or where you live.
+            Carefullycare.com was born of the idea that everyone should have access to childcare, no matter what your economic or employment status is, where you work or where you live.
           </motion.p>
         </div>
       </section>
@@ -205,7 +205,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Our platform makes it easy to discover, compare, and choose the
-              perfect daycare for your family.
+              perfect childcare for your family.
             </p>
           </motion.div>
           <div className="grid md:grid-cols-3 gap-8">
@@ -245,7 +245,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              Find Your Perfect Daycare in 3 Simple Steps
+              Find Your Perfect Childcare in 3 Simple Steps
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               We've simplified the process so you can focus on what matters
@@ -305,16 +305,16 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
           >
             <div className="prose prose-lg max-w-none text-gray-600">
               <p className="mb-6 leading-relaxed">
-                The idea for CarefullyCare was originally conceived in 2014 after I read an article about a mom who, for just one day, decided to leave her daughter in a park to play while she worked her shift at a fast food restaurant.
+                The idea for CarefullyCare was originally conceived in 2014 after reading an article about a mom who, for just one day, decided to leave her daughter in a park to play while she worked her shift at a fast food restaurant.
               </p>
               <p className="mb-6 leading-relaxed">
-                At that time, my daughter was less than two years old. The idea that a mother couldn't have her child in reliable child care for a variety of reasons struck me as a painful reality for so many parents.
+                The idea that a mother couldn't have her child in reliable child care for a variety of reasons struck us as a painful reality for so many parents.
               </p>
               <p className="mb-6 leading-relaxed">
-                I thought about the process I went through to find child care, the time it took, the multiple site visits, the arrangements, the location, making sure diapers were there every week. For a parent of limited means and limited time, this can certainly be overwhelming.
+                We thought about the process every parent goes through to find child care, the time it took, the multiple site visits, the arrangements, the location, making sure diapers were there every week. For a parent of limited means and limited time, this can certainly be overwhelming.
               </p>
               <p className="text-gray-900 font-medium text-xl leading-relaxed">
-                CarefullyCare was born to provide a resource to carefully select full care services for parents and children, especially those who have difficulty accessing services.
+                Carefullycare was born to provide a resource to carefully select full care services for parents and children, especially those who have difficulty accessing services.
               </p>
             </div>
           </motion.div>
@@ -338,8 +338,8 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 Ready to Find Your Child's Second Home?
               </h2>
               <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-                Join thousands of families who have found their perfect daycare
-                through CarefullyCare.
+                Join our community of users who have found their perfect daycare
+                through Carefullycare.
               </p>
               <button
                 onClick={onGetStarted}
@@ -380,19 +380,26 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
 
               {/* Sadh info */}
               <p>
-                Sadhana Akella-Mishra - Founder
+                <strong>Sadhana Akella-Mishra - Founder/Co-Creator</strong>
+              </p>
+              <p>
+                Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security.  
+                She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor. 
               </p>
 
               {/* Matthew info */}
               <p>
-                Matthew Baker - Data Mapping and Spatial Design Expert
-                Matthew is the Sr. GIS Manager for Denver Public Schools, managing the spatial data infrastructure for the District under the Department of Planning and Analysis. 
-                Working as a mini-urban planning firm, the team supports the analysis used by the District to plan for new schools and boundary changes, analyzing demographic changes, mapping, analysis, reporting, data maintenance and delivery to the enterprise. 
+                <strong>Matthew Baker - Co-Creator</strong>
+              </p>
+              <p>
+                Geospatial expert with over 20 years of experience enabling spatial data, analysis, and visualization across a multitude of organizations and platforms.  
               </p>
 
               {/* My info */}
               <p>
-                Fletcher Morris - Self-taught full-stack developer.
+                <strong>Fletcher Morris - Self-taught full-stack developer.</strong>
+              </p>
+              <p>
                 Focused on building efficient, scalable applications.
               </p>
 
@@ -481,7 +488,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             </div>
           </div>
           <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
-            <p>&copy; 2024 CarefullyCare. All rights reserved.</p>
+            <p>&copy; 2026 CarefullyCare. All rights reserved.</p>
           </div>
         </div>
       </footer>

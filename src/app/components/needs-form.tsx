@@ -58,9 +58,9 @@ const careTypeOptions = [
     icon: Clock,
   },
   {
-    id: "summer-camp",
-    label: "Summer Camp",
-    description: "Seasonal full-day programs",
+    id: "overnight-care",
+    label: "Overnight Care",
+    description: "Late night programs",
     icon: CalendarDays,
   },
   {
@@ -209,8 +209,8 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
             >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-                <Baby className="size-5 text-blue-600" />
+              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-3">
+                <img src="/baby-icon.png" alt="Child" className="size-10" />
                 Children Needing Care
               </h2>
               <div className="space-y-4">
