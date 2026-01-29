@@ -1,8 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
+import "leaflet-routing-machine";
 import type { Daycare } from "./daycare-card";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const LRouting = (L as any).Routing;
 
 // Workplace type
 export interface Workplace {
@@ -74,7 +79,63 @@ interface DaycareMapProps {
   radiusMiles: number;
 }
 
-// Component to handle map view changes
+// Component to handle routing
+function RoutingControl({
+  userLocation,
+  pinnedDaycare,
+}: {
+  userLocation: { lat: number; lng: number };
+  pinnedDaycare: Daycare | null;
+}) {
+  const map = useMap();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const routingControlRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!map || !LRouting) return;
+
+    // Remove existing routing control
+    if (routingControlRef.current) {
+      map.removeControl(routingControlRef.current);
+      routingControlRef.current = null;
+    }
+
+    // Add new routing if we have a pinned daycare
+    if (pinnedDaycare) {
+      const control = LRouting.control({
+        waypoints: [
+          L.latLng(userLocation.lat, userLocation.lng),
+          L.latLng(pinnedDaycare.lat, pinnedDaycare.lng),
+        ],
+        routeWhileDragging: false,
+        addWaypoints: false,
+        fitSelectedRoutes: false,
+        showAlternatives: false,
+        lineOptions: {
+          styles: [{ color: "#0d9488", weight: 5, opacity: 0.7 }],
+          extendToWaypoints: true,
+          missingRouteTolerance: 0,
+        },
+        // Hide the default markers since we have our own
+        createMarker: () => null,
+      });
+
+      control.addTo(map);
+      routingControlRef.current = control;
+    }
+
+    return () => {
+      if (routingControlRef.current) {
+        map.removeControl(routingControlRef.current);
+        routingControlRef.current = null;
+      }
+    };
+  }, [map, pinnedDaycare, userLocation]);
+
+  return null;
+}
+
+// Component to handle map view when no daycare is pinned
 function MapController({
   pinnedDaycare,
   userLocation
@@ -85,14 +146,60 @@ function MapController({
   const map = useMap();
 
   useEffect(() => {
-    if (pinnedDaycare) {
-      map.setView([pinnedDaycare.lat, pinnedDaycare.lng], 14);
-    } else {
+    if (!pinnedDaycare) {
       map.setView([userLocation.lat, userLocation.lng], 11);
     }
   }, [pinnedDaycare, userLocation, map]);
 
   return null;
+}
+
+// Custom daycare marker that centers map on click
+function DaycareMarker({
+  daycare,
+  isPinned,
+  onDaycareClick,
+}: {
+  daycare: Daycare;
+  isPinned: boolean;
+  onDaycareClick: (daycare: Daycare) => void;
+}) {
+  const map = useMap();
+
+  const handleClick = () => {
+    onDaycareClick(daycare);
+    // Center the map on this daycare
+    setTimeout(() => {
+      map.setView([daycare.lat, daycare.lng], map.getZoom());
+    }, 50);
+  };
+
+  return (
+    <Marker
+      position={[daycare.lat, daycare.lng]}
+      icon={isPinned ? selectedIcon : defaultIcon}
+      eventHandlers={{
+        click: handleClick,
+      }}
+    >
+      <Popup>
+        <div className="min-w-[200px]">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded">
+              Daycare
+            </span>
+          </div>
+          <h3 className="font-semibold text-gray-900">{daycare.name}</h3>
+          <p className="text-sm text-gray-600 mt-1">{daycare.address}</p>
+          <div className="flex items-center gap-2 mt-2 text-sm">
+            <span className="text-teal-600 font-medium">{daycare.distance} mi</span>
+            <span className="text-gray-400">|</span>
+            <span className="text-gray-600">Capacity: {daycare.capacity}</span>
+          </div>
+        </div>
+      </Popup>
+    </Marker>
+  );
 }
 
 export function DaycareMap({
@@ -119,6 +226,7 @@ export function DaycareMap({
       />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} />
+      <RoutingControl userLocation={userLocation} pinnedDaycare={pinnedDaycare} />
 
       {/* Search radius circle */}
       <Circle
@@ -169,31 +277,12 @@ export function DaycareMap({
 
       {/* Daycare markers */}
       {daycares.map((daycare) => (
-        <Marker
+        <DaycareMarker
           key={daycare.id}
-          position={[daycare.lat, daycare.lng]}
-          icon={pinnedDaycare?.id === daycare.id ? selectedIcon : defaultIcon}
-          eventHandlers={{
-            click: () => onDaycareClick(daycare),
-          }}
-        >
-          <Popup>
-            <div className="min-w-[200px]">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded">
-                  Daycare
-                </span>
-              </div>
-              <h3 className="font-semibold text-gray-900">{daycare.name}</h3>
-              <p className="text-sm text-gray-600 mt-1">{daycare.address}</p>
-              <div className="flex items-center gap-2 mt-2 text-sm">
-                <span className="text-teal-600 font-medium">{daycare.distance} mi</span>
-                <span className="text-gray-400">|</span>
-                <span className="text-gray-600">Capacity: {daycare.capacity}</span>
-              </div>
-            </div>
-          </Popup>
-        </Marker>
+          daycare={daycare}
+          isPinned={pinnedDaycare?.id === daycare.id}
+          onDaycareClick={onDaycareClick}
+        />
       ))}
     </MapContainer>
   );

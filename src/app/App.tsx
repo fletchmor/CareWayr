@@ -392,7 +392,7 @@ export default function App() {
               />
               {/* Pinned daycare info box */}
               {pinnedDaycare && (
-                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs z-[1000]">
+                <div className="absolute bottom-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs z-[1000]">
                   <div className="flex items-start gap-3">
                     <div className="bg-teal-100 p-2 rounded-lg shrink-0">
                       <MapPin className="size-5 text-teal-600" />
