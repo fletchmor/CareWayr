@@ -55,12 +55,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
     },
   ];
 
-  const stats = [
-    { value: "500+", label: "Daycare Centers" },
-    { value: "10,000+", label: "Happy Families" },
-    { value: "24/7", label: "Support" },
-  ];
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       {/* Navigation */}
@@ -118,7 +112,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             >
               <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
                 <Sparkles className="size-4" />
-                Trusted by 10,000+ families in CA
+                Trusted by families in CA
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                 Find the Perfect{" "}
@@ -181,26 +175,18 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Stats Section */}
+      {/* Mission Statement Section */}
       <section className="py-12 bg-white border-y border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-3 gap-8 max-w-3xl mx-auto">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="text-center"
-              >
-                <p className="text-3xl sm:text-4xl font-bold text-blue-600">
-                  {stat.value}
-                </p>
-                <p className="text-gray-600 mt-1">{stat.label}</p>
-              </motion.div>
-            ))}
-          </div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="text-xl sm:text-2xl text-gray-700 text-center leading-relaxed font-medium"
+          >
+            CarefullyCare.com was born of the idea that everyone should have access to child care, no matter what your economic status, employment status, the hours you work, where you work or where you live.
+          </motion.p>
         </div>
       </section>
 
