@@ -5,12 +5,14 @@ import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
 import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
 import { DaycareMap, type Workplace } from "@/app/components/daycare-map";
+import { AboutPage } from "@/app/components/about-page";
+import { ConciergePage } from "@/app/components/concierge-page";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
 const API_URL = "http://localhost:3001";
 
-type AppView = "landing" | "needs-form" | "search";
+type AppView = "landing" | "needs-form" | "search" | "about" | "concierge";
 
 interface Filters {
   maxDistance: number;
@@ -155,7 +157,30 @@ export default function App() {
 
   // Show landing page
   if (currentView === "landing") {
-    return <LandingPage onGetStarted={() => setCurrentView("needs-form")} />;
+    return (
+      <LandingPage
+        onGetStarted={() => setCurrentView("needs-form")}
+        onAbout={() => setCurrentView("about")}
+      />
+    );
+  }
+
+  // Show about page
+  if (currentView === "about") {
+    return <AboutPage onBack={() => setCurrentView("landing")} />;
+  }
+
+  // Show concierge page
+  if (currentView === "concierge") {
+    return (
+      <ConciergePage
+        onBack={() => setCurrentView("search")}
+        onGetStarted={() => {
+          // TODO: Implement consultation scheduling
+          alert("Consultation scheduling coming soon! Please contact us directly.");
+        }}
+      />
+    );
   }
 
   // Show needs form
@@ -176,7 +201,7 @@ export default function App() {
   return (
     <div className="h-screen flex flex-col bg-gray-50">
       {/* Header */}
-      <header className="bg-teal-600 border-b border-teal-700 shrink-0">
+      <header className="bg-gray-900 border-b border-gray-800 shrink-0">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
             <button
@@ -188,7 +213,7 @@ export default function App() {
                 alt="CarefullyCare Logo"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold text-white">CarefullyCare</span>
+              <span className="text-xl font-semibold"><span className="text-teal-400">Care</span><span className="text-orange-400">fully</span><span className="text-teal-400">care</span></span>
             </button>
             <button
               onClick={() => setCurrentView("needs-form")}
@@ -424,6 +449,7 @@ export default function App() {
               onClose={() => {
                 setSelectedDaycare(null);
               }}
+              onConcierge={() => setCurrentView("concierge")}
             />
           ) : (
             <div className="flex-1 relative">
@@ -472,6 +498,7 @@ export default function App() {
             onClose={() => {
               setSelectedDaycare(null);
             }}
+            onConcierge={() => setCurrentView("concierge")}
           />
         </div>
       )}

@@ -14,9 +14,10 @@ import type { Daycare } from "./daycare-card";
 interface DaycareDetailProps {
   daycare: Daycare;
   onClose: () => void;
+  onConcierge?: () => void;
 }
 
-export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
+export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailProps) {
   const formatDate = (dateString: string) => {
     if (!dateString) return "N/A";
     // Handle MM/DD/YY format from API
@@ -184,10 +185,7 @@ export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
             </a>
           )}
           <button
-            onClick={() => {
-              // TODO: Implement concierge service redirect
-              alert("Concierge service coming soon!");
-            }}
+            onClick={onConcierge}
             className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
           >
             <Heart className="size-4" />

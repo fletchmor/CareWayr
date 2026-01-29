@@ -12,9 +12,10 @@ import {
 
 interface LandingPageProps {
   onGetStarted: () => void;
+  onAbout: () => void;
 }
 
-export function LandingPage({ onGetStarted }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
 
   const features = [
     {
@@ -58,7 +59,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-teal-600 backdrop-blur-md border-b border-teal-700">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900 backdrop-blur-md border-b border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -67,8 +68,10 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 alt="Carefullycare"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold text-white">
-                Carefullycare
+              <span className="text-xl font-semibold">
+                <span className="text-teal-400">Care</span>
+                <span className="text-orange-400">fully</span>
+                <span className="text-teal-400">care</span>
               </span>
             </div>
             <div className="hidden md:flex items-center gap-8">
@@ -84,12 +87,12 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
               >
                 How It Works
               </a>
-              <a
-                href="#mission"
+              <button
+                onClick={onAbout}
                 className="text-white/90 hover:text-white transition-colors"
               >
-                Our Mission
-              </a>
+                About Us
+              </button>
             </div>
             <button
               onClick={onGetStarted}
@@ -290,11 +293,17 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="text-center mb-12"
+            className="flex items-center justify-between mb-12"
           >
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900">
               Our Mission
             </h2>
+            <button
+              onClick={onAbout}
+              className="text-teal-600 hover:text-teal-700 font-medium transition-colors flex items-center gap-1"
+            >
+              About Us →
+            </button>
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -353,89 +362,6 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
         </div>
       </section>
 
-      {/* About Us Section */}
-      <section id="about" className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-12"
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              About Us
-            </h2>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-gray-100"
-          >
-            {/* EDIT YOUR ABOUT US CONTENT HERE */}
-            <div className="space-y-8 text-gray-600 leading-relaxed">
-
-              {/* Sadh info */}
-              <div className="flex items-start gap-6">
-                <img
-                  src="/sadh-photo.jpg"
-                  alt="Sadhana Akella-Mishra"
-                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
-                />
-                <div>
-                  <p className="font-semibold text-gray-900 text-lg mb-2">
-                    Sadhana Akella-Mishra - Founder/Co-Creator
-                  </p>
-                  <p>
-                    Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security.
-                    She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor.
-                  </p>
-                </div>
-              </div>
-
-              {/* Matthew info */}
-              <div className="flex items-start gap-6">
-                <img
-                  src="/matthew-photo2.0.jpg"
-                  alt="Matthew Baker"
-                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
-                />
-                <div>
-                  <p className="font-semibold text-gray-900 text-lg mb-2">
-                    Matthew Baker - Co-Creator
-                  </p>
-                  <p>
-                    Geospatial expert with over 20 years of experience enabling spatial data, analysis, and visualization across a multitude of organizations and platforms.
-                  </p>
-                </div>
-              </div>
-
-              {/* My info */}
-              <div className="flex items-start gap-6">
-                <img
-                  src="/fletcher-photo.PNG"
-                  alt="Fletcher Morris"
-                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
-                />
-                <div>
-                  <p className="font-semibold text-gray-900 text-lg mb-2">
-                    Fletcher Morris - Self-taught full-stack developer
-                  </p>
-                  <p>
-                    Focused on building efficient, scalable applications.
-                  </p>
-                </div>
-              </div>
-
-              </div>
-            {/* END OF EDITABLE CONTENT */}
-          </motion.div>
-        </div>
-      </section>
-
       {/* Footer */}
       <footer className="bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
@@ -447,7 +373,7 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                   alt="CarefullyCare"
                   className="h-10 w-auto rounded-lg"
                 />
-                <span className="text-xl font-semibold">CarefullyCare</span>
+                <span className="text-xl font-semibold"><span className="text-teal-400">Care</span><span className="text-orange-400">fully</span><span className="text-teal-400">care</span></span>
               </div>
               <p className="text-gray-400">
                 Helping families find quality childcare in California.

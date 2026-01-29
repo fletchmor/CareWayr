@@ -192,17 +192,19 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
       {/* Header */}
-      <header className="bg-teal-600 border-b border-teal-700">
+      <header className="bg-gray-900 border-b border-gray-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
               <img
                 src="/logo.png"
-                alt="CarefullyCare"
+                alt="Carefullycare"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold text-white">
-                CarefullyCare
+              <span className="text-xl font-semibold">
+                <span className="text-teal-400">Care</span>
+                <span className="text-orange-400">fully</span>
+                <span className="text-teal-400">care</span>
               </span>
             </div>
             <button
