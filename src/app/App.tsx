@@ -4,6 +4,7 @@ import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
 import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
+import { DaycareMap, type Workplace } from "@/app/components/daycare-map";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
@@ -37,13 +38,14 @@ export default function App() {
   const [selectedDaycare, setSelectedDaycare] = useState<Daycare | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<Filters>({
-    maxDistance: 25,
+    maxDistance: 15,
     daycareTypes: [],
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
+  const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,7 +58,7 @@ export default function App() {
       setError(null);
       try {
         const response = await fetch(
-          `${API_URL}/api/daycares?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=${filters.maxDistance}&limit=100`
+          `${API_URL}/api/daycares?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=${filters.maxDistance}&limit=5000`
         );
         if (!response.ok) {
           throw new Error("Failed to fetch daycares");
@@ -72,6 +74,47 @@ export default function App() {
 
     fetchDaycares();
   }, [currentView, filters.maxDistance]);
+
+  // Fetch workplaces when search view is shown (with retry logic)
+  useEffect(() => {
+    if (currentView !== "search") return;
+    if (workplaces.length > 0) return; // Don't refetch if we already have data
+
+    const fetchWorkplaces = async (retries = 3) => {
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const response = await fetch(
+            `${API_URL}/api/workplaces?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=15`
+          );
+          if (!response.ok) {
+            throw new Error("Failed to fetch workplaces");
+          }
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            setWorkplaces(data);
+            return;
+          }
+        } catch (err) {
+          console.error(`Workplace fetch attempt ${attempt} failed:`, err);
+          if (attempt < retries) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+          }
+        }
+      }
+    };
+
+    fetchWorkplaces();
+  }, [currentView, workplaces.length]);
+
+  // Scroll to pinned daycare in the list when clicking a map marker
+  useEffect(() => {
+    if (pinnedDaycare) {
+      const element = document.getElementById(`daycare-${pinnedDaycare.id}`);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, [pinnedDaycare]);
 
   // Filter daycares by search query and type (client-side filtering)
   const filteredDaycares = daycares.filter(daycare => {
@@ -91,17 +134,6 @@ export default function App() {
 
     return true;
   });
-
-  // Generate map URL with directions from default location to daycare
-  const getMapUrl = () => {
-    const daycare = selectedDaycare || pinnedDaycare;
-    if (daycare && daycare.lat && daycare.lng) {
-      // Show directions from user location to daycare
-      return `https://www.google.com/maps?saddr=${USER_LOCATION.lat},${USER_LOCATION.lng}&daddr=${daycare.lat},${daycare.lng}&output=embed`;
-    }
-    return `https://www.google.com/maps?q=${USER_LOCATION.lat},${USER_LOCATION.lng}&z=12&output=embed`;
-  };
-
   // Show landing page
   if (currentView === "landing") {
     return <LandingPage onGetStarted={() => setCurrentView("needs-form")} />;
@@ -120,7 +152,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 25 ? 1 : 0) + filters.daycareTypes.length;
+  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.daycareTypes.length;
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -128,14 +160,17 @@ export default function App() {
       <header className="bg-teal-600 border-b border-teal-700 shrink-0">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <button
+              onClick={() => setCurrentView("landing")}
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <img
                 src="/logo.png"
                 alt="CarefullyCare Logo"
                 className="h-10 w-auto rounded-lg"
               />
               <span className="text-xl font-semibold text-white">CarefullyCare</span>
-            </div>
+            </button>
             <button
               onClick={() => setCurrentView("needs-form")}
               className="flex items-center gap-2 text-white/90 hover:text-white transition-colors"
@@ -229,7 +264,7 @@ export default function App() {
               {/* Filters Footer */}
               <div className="p-4 border-t border-gray-200 shrink-0 space-y-2">
                 <button
-                  onClick={() => setFilters({ maxDistance: 25, daycareTypes: [] })}
+                  onClick={() => setFilters({ maxDistance: 15, daycareTypes: [] })}
                   className="w-full py-3 text-gray-600 hover:text-gray-900 font-medium transition-colors"
                 >
                   Reset Filters
@@ -308,25 +343,26 @@ export default function App() {
               </div>
             ) : (
               filteredDaycares.map(daycare => (
-                <DaycareCard
-                  key={daycare.id}
-                  daycare={daycare}
-                  isSelected={selectedDaycare?.id === daycare.id}
-                  isPinned={pinnedDaycare?.id === daycare.id}
-                  onClick={() => {
-                    setPinnedDaycare(daycare);
-                    setSelectedDaycare(daycare);
-                  }}
-                  onPinClick={() => {
-                    // Toggle pin - if already pinned, unpin it
-                    if (pinnedDaycare?.id === daycare.id) {
-                      setPinnedDaycare(null);
-                    } else {
+                <div key={daycare.id} id={`daycare-${daycare.id}`}>
+                  <DaycareCard
+                    daycare={daycare}
+                    isSelected={selectedDaycare?.id === daycare.id}
+                    isPinned={pinnedDaycare?.id === daycare.id}
+                    onClick={() => {
                       setPinnedDaycare(daycare);
-                    }
-                    setSelectedDaycare(null);
-                  }}
-                />
+                      setSelectedDaycare(daycare);
+                    }}
+                    onPinClick={() => {
+                      // Toggle pin - if already pinned, unpin it
+                      if (pinnedDaycare?.id === daycare.id) {
+                        setPinnedDaycare(null);
+                      } else {
+                        setPinnedDaycare(daycare);
+                      }
+                      setSelectedDaycare(null);
+                    }}
+                  />
+                </div>
               ))
             )}
           </div>
@@ -343,17 +379,20 @@ export default function App() {
             />
           ) : (
             <div className="flex-1 relative">
-              <iframe
-                title="Map"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                src={getMapUrl()}
-                allowFullScreen
+              <DaycareMap
+                daycares={filteredDaycares}
+                workplaces={workplaces}
+                userLocation={USER_LOCATION}
+                selectedDaycare={selectedDaycare}
+                pinnedDaycare={pinnedDaycare}
+                onDaycareClick={(daycare) => {
+                  setPinnedDaycare(daycare);
+                }}
+                radiusMiles={filters.maxDistance}
               />
               {/* Pinned daycare info box */}
-              {pinnedDaycare ? (
-                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs">
+              {pinnedDaycare && (
+                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs z-[1000]">
                   <div className="flex items-start gap-3">
                     <div className="bg-teal-100 p-2 rounded-lg shrink-0">
                       <MapPin className="size-5 text-teal-600" />
@@ -370,13 +409,6 @@ export default function App() {
                   >
                     View Details
                   </button>
-                </div>
-              ) : (
-                <div className="absolute top-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs">
-                  <h3 className="font-semibold text-gray-900 mb-1">Show on map</h3>
-                  <p className="text-sm text-gray-600">
-                    Click the map icon on any daycare card to see its location
-                  </p>
                 </div>
               )}
             </div>
