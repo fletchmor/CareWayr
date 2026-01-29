@@ -1,4 +1,4 @@
-import { MapPin, ChevronRight, Map } from "lucide-react";
+import { MapPin, ChevronRight, Map, Check } from "lucide-react";
 
 export interface Daycare {
   id: string;
@@ -30,15 +30,29 @@ interface DaycareCardProps {
   daycare: Daycare;
   isSelected?: boolean;
   isPinned?: boolean;
+  isCompared?: boolean;
+  canCompare?: boolean;
   onClick: () => void;
   onPinClick?: () => void;
+  onCompareToggle?: () => void;
 }
 
-export function DaycareCard({ daycare, isSelected, isPinned, onClick, onPinClick }: DaycareCardProps) {
+export function DaycareCard({
+  daycare,
+  isSelected,
+  isPinned,
+  isCompared,
+  canCompare = true,
+  onClick,
+  onPinClick,
+  onCompareToggle,
+}: DaycareCardProps) {
   return (
     <div
       className={`w-full bg-white rounded-xl overflow-hidden text-left transition-all border-2 ${
-        isSelected
+        isCompared
+          ? "border-blue-600 shadow-lg ring-2 ring-blue-100"
+          : isSelected
           ? "border-teal-600 shadow-lg ring-2 ring-teal-100"
           : isPinned
           ? "border-teal-400 shadow-md"
@@ -46,6 +60,25 @@ export function DaycareCard({ daycare, isSelected, isPinned, onClick, onPinClick
       }`}
     >
       <div className="flex p-4">
+        {/* Compare checkbox */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onCompareToggle?.();
+          }}
+          disabled={!canCompare && !isCompared}
+          className={`shrink-0 mr-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${
+            isCompared
+              ? "bg-blue-600 border-blue-600 text-white"
+              : canCompare
+              ? "border-gray-300 hover:border-blue-400 text-transparent"
+              : "border-gray-200 bg-gray-50 cursor-not-allowed text-transparent"
+          }`}
+          title={isCompared ? "Remove from comparison" : canCompare ? "Add to comparison (max 3)" : "Maximum 3 selected"}
+        >
+          <Check className="size-4" strokeWidth={3} />
+        </button>
+
         {/* Map pin button */}
         <button
           onClick={(e) => {

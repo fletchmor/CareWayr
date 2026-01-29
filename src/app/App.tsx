@@ -42,6 +42,7 @@ export default function App() {
     daycareTypes: [],
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
+  const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -134,6 +135,24 @@ export default function App() {
 
     return true;
   });
+
+  // Toggle daycare comparison (max 3)
+  const toggleCompare = (daycare: Daycare) => {
+    setComparedDaycares((prev) => {
+      const isAlreadyCompared = prev.some((d) => d.id === daycare.id);
+      if (isAlreadyCompared) {
+        return prev.filter((d) => d.id !== daycare.id);
+      }
+      if (prev.length >= 3) {
+        return prev; // Don't add more than 3
+      }
+      return [...prev, daycare];
+    });
+  };
+
+  // Get daycares to show on map (only compared ones if any are selected)
+  const mapDaycares = comparedDaycares.length > 0 ? comparedDaycares : filteredDaycares;
+
   // Show landing page
   if (currentView === "landing") {
     return <LandingPage onGetStarted={() => setCurrentView("needs-form")} />;
@@ -321,6 +340,32 @@ export default function App() {
             </div>
           </div>
 
+          {/* Comparison Mode Bar */}
+          {comparedDaycares.length > 0 && (
+            <div className="px-4 py-3 bg-blue-50 border-b border-blue-100 shrink-0">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="bg-blue-600 text-white text-sm font-medium px-2 py-1 rounded-full">
+                    {comparedDaycares.length}/3
+                  </span>
+                  <span className="text-sm text-blue-800 font-medium">
+                    {comparedDaycares.length === 1 ? "1 daycare" : `${comparedDaycares.length} daycares`} selected
+                  </span>
+                </div>
+                <button
+                  onClick={() => setComparedDaycares([])}
+                  className="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                >
+                  <X className="size-4" />
+                  Clear
+                </button>
+              </div>
+              <p className="text-xs text-blue-600 mt-1">
+                Only selected daycares are shown on the map
+              </p>
+            </div>
+          )}
+
           {/* Results List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {loading ? (
@@ -348,6 +393,8 @@ export default function App() {
                     daycare={daycare}
                     isSelected={selectedDaycare?.id === daycare.id}
                     isPinned={pinnedDaycare?.id === daycare.id}
+                    isCompared={comparedDaycares.some((d) => d.id === daycare.id)}
+                    canCompare={comparedDaycares.length < 3 || comparedDaycares.some((d) => d.id === daycare.id)}
                     onClick={() => {
                       setPinnedDaycare(daycare);
                       setSelectedDaycare(daycare);
@@ -361,6 +408,7 @@ export default function App() {
                       }
                       setSelectedDaycare(null);
                     }}
+                    onCompareToggle={() => toggleCompare(daycare)}
                   />
                 </div>
               ))
@@ -380,7 +428,7 @@ export default function App() {
           ) : (
             <div className="flex-1 relative">
               <DaycareMap
-                daycares={filteredDaycares}
+                daycares={mapDaycares}
                 workplaces={workplaces}
                 userLocation={USER_LOCATION}
                 selectedDaycare={selectedDaycare}

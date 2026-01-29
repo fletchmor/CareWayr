@@ -7,7 +7,7 @@ import {
   ClipboardCheck,
   AlertCircle,
   Building2,
-  ExternalLink,
+  Heart,
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 
@@ -173,24 +173,26 @@ export function DaycareDetail({ daycare, onClose }: DaycareDetailProps) {
 
       {/* Footer Actions */}
       <div className="p-4 border-t border-gray-100 bg-white shrink-0">
-        <div className="flex gap-3">
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(daycare.address)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 inline-flex items-center justify-center gap-2 bg-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-teal-700 transition-colors"
-          >
-            Get Directions
-            <ExternalLink className="size-4" />
-          </a>
+        <div className="flex flex-col gap-3">
           {daycare.phone && (
             <a
               href={`tel:${daycare.phone}`}
-              className="px-6 py-3 rounded-xl font-medium border border-teal-200 text-teal-700 hover:bg-teal-50 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 bg-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-teal-700 transition-colors"
             >
-              Call
+              <Phone className="size-4" />
+              Call Childcare Center
             </a>
           )}
+          <button
+            onClick={() => {
+              // TODO: Implement concierge service redirect
+              alert("Concierge service coming soon!");
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
+          >
+            <Heart className="size-4" />
+            Let CarefullyCare Help You
+          </button>
         </div>
       </div>
     </div>

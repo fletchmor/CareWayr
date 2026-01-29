@@ -376,32 +376,59 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
             className="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-gray-100"
           >
             {/* EDIT YOUR ABOUT US CONTENT HERE */}
-            <div className="space-y-6 text-gray-600 leading-relaxed">
+            <div className="space-y-8 text-gray-600 leading-relaxed">
 
               {/* Sadh info */}
-              <p>
-                <strong>Sadhana Akella-Mishra - Founder/Co-Creator</strong>
-              </p>
-              <p>
-                Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security.  
-                She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor. 
-              </p>
+              <div className="flex items-start gap-6">
+                <img
+                  src="/sadh-photo.jpg"
+                  alt="Sadhana Akella-Mishra"
+                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
+                />
+                <div>
+                  <p className="font-semibold text-gray-900 text-lg mb-2">
+                    Sadhana Akella-Mishra - Founder/Co-Creator
+                  </p>
+                  <p>
+                    Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security.
+                    She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor.
+                  </p>
+                </div>
+              </div>
 
               {/* Matthew info */}
-              <p>
-                <strong>Matthew Baker - Co-Creator</strong>
-              </p>
-              <p>
-                Geospatial expert with over 20 years of experience enabling spatial data, analysis, and visualization across a multitude of organizations and platforms.  
-              </p>
+              <div className="flex items-start gap-6">
+                <img
+                  src="/matthew-photo2.0.jpg"
+                  alt="Matthew Baker"
+                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
+                />
+                <div>
+                  <p className="font-semibold text-gray-900 text-lg mb-2">
+                    Matthew Baker - Co-Creator
+                  </p>
+                  <p>
+                    Geospatial expert with over 20 years of experience enabling spatial data, analysis, and visualization across a multitude of organizations and platforms.
+                  </p>
+                </div>
+              </div>
 
               {/* My info */}
-              <p>
-                <strong>Fletcher Morris - Self-taught full-stack developer.</strong>
-              </p>
-              <p>
-                Focused on building efficient, scalable applications.
-              </p>
+              <div className="flex items-start gap-6">
+                <img
+                  src="/fletcher-photo.PNG"
+                  alt="Fletcher Morris"
+                  className="w-24 h-24 rounded-full object-cover shrink-0 border-2 border-teal-100"
+                />
+                <div>
+                  <p className="font-semibold text-gray-900 text-lg mb-2">
+                    Fletcher Morris - Self-taught full-stack developer
+                  </p>
+                  <p>
+                    Focused on building efficient, scalable applications.
+                  </p>
+                </div>
+              </div>
 
               </div>
             {/* END OF EDITABLE CONTENT */}
