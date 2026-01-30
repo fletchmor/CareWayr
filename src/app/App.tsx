@@ -10,7 +10,7 @@ import { ConciergePage } from "@/app/components/concierge-page";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
-const API_URL = "http://localhost:3001";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 type AppView = "landing" | "needs-form" | "search" | "about" | "concierge";
 

@@ -1,19 +1,17 @@
 import express from 'express';
 import cors from 'cors';
 import pg from 'pg';
+import 'dotenv/config';
 
 const { Pool } = pg;
 
 const app = express();
-const port = 3001;
+const port = process.env.PORT || 3001;
 
-// Database connection
+// Database connection - use DATABASE_URL for production (Supabase), fallback to local for development
 const pool = new Pool({
-  host: 'localhost',
-  port: 15432,
-  database: 'carefullycare',
-  user: 'carefullycare',
-  password: 'carefullycare123',
+  connectionString: process.env.DATABASE_URL || 'postgresql://carefullycare:carefullycare123@localhost:15432/carefullycare',
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
 });
 
 app.use(cors());
