@@ -5,7 +5,6 @@ import {
   Clock,
   MapPin,
   Heart,
-  CheckCircle,
   ArrowRight,
   Sparkles,
 } from "lucide-react";
@@ -57,9 +56,9 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900 backdrop-blur-md border-b border-gray-800">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white backdrop-blur-md border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -69,34 +68,34 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
                 className="h-10 w-auto rounded-lg"
               />
               <span className="text-xl font-semibold">
-                <span className="text-teal-400">Care</span>
-                <span className="text-orange-400">fully</span>
-                <span className="text-teal-400">care</span>
+                <span className="text-teal-600">Care</span>
+                <span className="text-orange-500">fully</span>
+                <span className="text-teal-600">care</span>
               </span>
             </div>
             <div className="hidden md:flex items-center gap-8">
               <a
                 href="#features"
-                className="text-white/90 hover:text-white transition-colors"
+                className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
               >
                 Features
               </a>
               <a
                 href="#how-it-works"
-                className="text-white/90 hover:text-white transition-colors"
+                className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
               >
                 How It Works
               </a>
               <button
                 onClick={onAbout}
-                className="text-white/90 hover:text-white transition-colors"
+                className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
               >
                 About Us
               </button>
             </div>
             <button
               onClick={onGetStarted}
-              className="bg-white text-teal-600 px-5 py-2 rounded-full font-medium hover:bg-teal-50 transition-colors"
+              className="bg-[rgb(84,187,186)] text-white px-5 py-2 rounded-full font-medium hover:bg-teal-600 transition-colors"
             >
               Find Childcare
             </button>
@@ -119,7 +118,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                 Find the Perfect{" "}
-                <span className="text-blue-600">Childcare</span> for Your Little
+                <span className="text-[rgb(84,187,186)]">Childcare</span> for Your Little
                 One
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
@@ -129,7 +128,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
                   onClick={onGetStarted}
-                  className="inline-flex items-center justify-center gap-2 bg-blue-600 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-700 transition-all hover:shadow-lg hover:shadow-blue-600/25"
+                  className="inline-flex items-center justify-center gap-2 bg-[rgb(84,187,186)] text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-teal-600 transition-all hover:shadow-lg hover:shadow-teal-500/25"
                 >
                   Start Your Search
                   <ArrowRight className="size-5" />
@@ -156,30 +155,13 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
               </div>
-              {/* Floating cards */}
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: 0.5 }}
-                className="absolute -left-6 top-1/4 bg-white rounded-xl shadow-lg p-4 hidden lg:block"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-green-100 p-2 rounded-lg">
-                    <CheckCircle className="size-5 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-gray-900">Verified</p>
-                    <p className="text-sm text-gray-500">Licensed Centers</p>
-                  </div>
-                </div>
-              </motion.div>
             </motion.div>
           </div>
         </div>
       </section>
 
       {/* Mission Statement Section */}
-      <section className="py-12 bg-white border-y border-gray-100">
+      <section className="py-12 bg-teal-50 border-y border-teal-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -219,10 +201,10 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-blue-100 transition-all group"
+                className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-teal-100 transition-all group"
               >
-                <div className="bg-blue-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
-                  <feature.icon className="size-6 text-blue-600 group-hover:text-white transition-colors" />
+                <div className="bg-teal-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-[rgb(84,187,186)] transition-colors">
+                  <feature.icon className="size-6 text-[rgb(84,187,186)] group-hover:text-white transition-colors" />
                 </div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">
                   {feature.title}
@@ -237,7 +219,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
       {/* How It Works Section */}
       <section
         id="how-it-works"
-        className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50"
+        className="py-20 px-4 sm:px-6 lg:px-8 bg-teal-50"
       >
         <div className="max-w-7xl mx-auto">
           <motion.div
@@ -266,7 +248,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
                 className="relative"
               >
                 <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center h-full">
-                  <div className="bg-blue-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-6">
+                  <div className="bg-[rgb(84,187,186)] text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-6">
                     {item.step}
                   </div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-3">
@@ -338,21 +320,21 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-3xl p-8 sm:p-12 text-center text-white relative overflow-hidden"
+            className="bg-gradient-to-r from-[rgb(84,187,186)] to-teal-600 rounded-3xl p-8 sm:p-12 text-center text-white relative overflow-hidden"
           >
             <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')] opacity-50" />
             <div className="relative">
-              <Heart className="size-12 mx-auto mb-6 text-blue-200" />
+              <Heart className="size-12 mx-auto mb-6 text-teal-200" />
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
                 Ready to Find Your Child's Second Home?
               </h2>
-              <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
+              <p className="text-xl text-teal-100 mb-8 max-w-2xl mx-auto">
                 Join our community of users who have found their perfect daycare
                 through Carefullycare.
               </p>
               <button
                 onClick={onGetStarted}
-                className="inline-flex items-center justify-center gap-2 bg-white text-blue-600 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-50 transition-all shadow-lg"
+                className="inline-flex items-center justify-center gap-2 bg-white text-[rgb(84,187,186)] px-8 py-4 rounded-xl font-semibold text-lg hover:bg-teal-50 transition-all shadow-lg"
               >
                 Start Your Free Search
                 <ArrowRight className="size-5" />

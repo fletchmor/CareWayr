@@ -201,7 +201,7 @@ export default function App() {
   return (
     <div className="h-screen flex flex-col bg-gray-50">
       {/* Header */}
-      <header className="bg-gray-900 border-b border-gray-800 shrink-0">
+      <header className="bg-white border-b border-gray-200 shadow-sm shrink-0">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
             <button
@@ -213,11 +213,11 @@ export default function App() {
                 alt="CarefullyCare Logo"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold"><span className="text-teal-400">Care</span><span className="text-orange-400">fully</span><span className="text-teal-400">care</span></span>
+              <span className="text-xl font-semibold"><span className="text-teal-600">Care</span><span className="text-orange-500">fully</span><span className="text-teal-600">care</span></span>
             </button>
             <button
               onClick={() => setCurrentView("needs-form")}
-              className="flex items-center gap-2 text-white/90 hover:text-white transition-colors"
+              className="flex items-center gap-2 text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
             >
               <ArrowLeft className="size-4" />
               Edit Preferences

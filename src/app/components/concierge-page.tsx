@@ -60,7 +60,7 @@ export function ConciergePage({ onBack, onGetStarted }: ConciergePageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
       {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900 backdrop-blur-md border-b border-gray-800">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white backdrop-blur-md border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <button
@@ -73,14 +73,14 @@ export function ConciergePage({ onBack, onGetStarted }: ConciergePageProps) {
                 className="h-10 w-auto rounded-lg"
               />
               <span className="text-xl font-semibold">
-                <span className="text-teal-400">Care</span>
-                <span className="text-orange-400">fully</span>
-                <span className="text-teal-400">care</span>
+                <span className="text-teal-600">Care</span>
+                <span className="text-orange-500">fully</span>
+                <span className="text-teal-600">care</span>
               </span>
             </button>
             <button
               onClick={onBack}
-              className="flex items-center gap-2 text-white/90 hover:text-white transition-colors"
+              className="flex items-center gap-2 text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
             >
               <ArrowLeft className="size-4" />
               Back
