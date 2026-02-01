@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
@@ -45,6 +45,8 @@ export default function App() {
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
+  const [showDaycarePins, setShowDaycarePins] = useState(true);
+  const [showWorkplacePins, setShowWorkplacePins] = useState(true);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -454,8 +456,8 @@ export default function App() {
           ) : (
             <div className="flex-1 relative">
               <DaycareMap
-                daycares={mapDaycares}
-                workplaces={workplaces}
+                daycares={showDaycarePins ? mapDaycares : []}
+                workplaces={showWorkplacePins ? workplaces : []}
                 userLocation={USER_LOCATION}
                 selectedDaycare={selectedDaycare}
                 pinnedDaycare={pinnedDaycare}
@@ -464,6 +466,33 @@ export default function App() {
                 }}
                 radiusMiles={filters.maxDistance}
               />
+              {/* Map Pin Toggle Controls */}
+              <div className="absolute top-4 right-4 bg-white rounded-xl shadow-lg p-2 z-[1000] flex gap-2">
+                <button
+                  onClick={() => setShowDaycarePins(!showDaycarePins)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    showDaycarePins
+                      ? "bg-teal-100 text-teal-700"
+                      : "bg-gray-100 text-gray-500"
+                  }`}
+                  title="Toggle daycare pins"
+                >
+                  <Baby className="size-4" />
+                  Childcare Centers
+                </button>
+                <button
+                  onClick={() => setShowWorkplacePins(!showWorkplacePins)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    showWorkplacePins
+                      ? "bg-purple-100 text-purple-700"
+                      : "bg-gray-100 text-gray-500"
+                  }`}
+                  title="Toggle workplace pins"
+                >
+                  <Building2 className="size-4" />
+                  Workplaces
+                </button>
+              </div>
               {/* Pinned daycare info box */}
               {pinnedDaycare && (
                 <div className="absolute bottom-4 left-4 bg-white rounded-xl shadow-lg p-4 max-w-xs z-[1000]">
