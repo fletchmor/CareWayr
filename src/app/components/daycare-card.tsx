@@ -3,7 +3,7 @@ import { MapPin, ChevronRight, Map, Check } from "lucide-react";
 export interface Daycare {
   id: string;
   name: string;
-  licenseNumber?: string;
+  facilityNumber?: string;
   address: string;
   distance: number;
   capacity: number;
