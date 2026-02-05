@@ -7,14 +7,16 @@ import {
   Heart,
   ArrowRight,
   Sparkles,
+  Newspaper,
 } from "lucide-react";
 
 interface LandingPageProps {
   onGetStarted: () => void;
   onAbout: () => void;
+  onNewsSearch?: () => void;
 }
 
-export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPageProps) {
 
   const features = [
     {
@@ -34,6 +36,13 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
       title: "Real-Time Availability",
       description:
         "See current openings and schedule tours directly through our platform.",
+    },
+    {
+      icon: Newspaper,
+      title: "News Monitoring",
+      description:
+        "Search for news coverage about any daycare to stay informed about incidents and investigations.",
+      action: onNewsSearch,
     },
   ];
 
@@ -86,6 +95,13 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
               >
                 How It Works
               </a>
+              <button
+                onClick={onNewsSearch}
+                className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors flex items-center gap-1"
+              >
+                <Newspaper className="size-4" />
+                News Monitor
+              </button>
               <button
                 onClick={onAbout}
                 className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
@@ -193,25 +209,43 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
               perfect childcare for your family.
             </p>
           </motion.div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {features.map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-teal-100 transition-all group"
-              >
-                <div className="bg-teal-100 w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-[rgb(84,187,186)] transition-colors">
-                  <feature.icon className="size-6 text-[rgb(84,187,186)] group-hover:text-white transition-colors" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {feature.title}
-                </h3>
-                <p className="text-gray-600">{feature.description}</p>
-              </motion.div>
-            ))}
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {features.map((feature, index) => {
+              const CardWrapper = feature.action ? 'button' : 'div';
+              return (
+                <motion.div
+                  key={feature.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                >
+                  <CardWrapper
+                    onClick={feature.action}
+                    className={`bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-teal-100 transition-all group text-left w-full h-full ${
+                      feature.action ? 'cursor-pointer' : ''
+                    }`}
+                  >
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-[rgb(84,187,186)] transition-colors ${
+                      feature.title === "News Monitoring" ? "bg-orange-100" : "bg-teal-100"
+                    }`}>
+                      <feature.icon className={`size-6 group-hover:text-white transition-colors ${
+                        feature.title === "News Monitoring" ? "text-orange-500" : "text-[rgb(84,187,186)]"
+                      }`} />
+                    </div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                      {feature.title}
+                    </h3>
+                    <p className="text-gray-600">{feature.description}</p>
+                    {feature.action && (
+                      <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-orange-600 group-hover:text-orange-700">
+                        Search News <ArrowRight className="size-4" />
+                      </span>
+                    )}
+                  </CardWrapper>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -296,7 +330,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
           >
             <div className="prose prose-lg max-w-none text-gray-600">
               <p className="mb-6 leading-relaxed">
-                The idea for CarefullyCare was originally conceived in 2014 after reading an article about a mom who, for just one day, decided to leave her daughter in a park to play while she worked her shift at a fast food restaurant.
+                The idea for Carefullycare was originally conceived in 2014 after reading an article about a mom who, for just one day, decided to leave her daughter in a park to play while she worked her shift at a fast food restaurant.
               </p>
               <p className="mb-6 leading-relaxed">
                 The idea that a mother couldn't have her child in reliable child care for a variety of reasons struck us as a painful reality for so many parents.
@@ -352,7 +386,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
               <div className="flex items-center gap-3 mb-4">
                 <img
                   src="/logo.png"
-                  alt="CarefullyCare"
+                  alt="Carefullycare"
                   className="h-10 w-auto rounded-lg"
                 />
                 <span className="text-xl font-semibold"><span className="text-teal-400">Care</span><span className="text-orange-400">fully</span><span className="text-teal-400">care</span></span>
@@ -423,7 +457,7 @@ export function LandingPage({ onGetStarted, onAbout }: LandingPageProps) {
             </div>
           </div>
           <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
-            <p>&copy; 2026 CarefullyCare. All rights reserved.</p>
+            <p>&copy; 2026 Carefullycare. All rights reserved.</p>
           </div>
         </div>
       </footer>

@@ -7,12 +7,13 @@ import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
 import { DaycareMap, type Workplace } from "@/app/components/daycare-map";
 import { AboutPage } from "@/app/components/about-page";
 import { ConciergePage } from "@/app/components/concierge-page";
+import { NewsSearchPage } from "@/app/components/news-search-page";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-type AppView = "landing" | "needs-form" | "search" | "about" | "concierge";
+type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "news-search";
 
 interface Filters {
   maxDistance: number;
@@ -163,8 +164,14 @@ export default function App() {
       <LandingPage
         onGetStarted={() => setCurrentView("needs-form")}
         onAbout={() => setCurrentView("about")}
+        onNewsSearch={() => setCurrentView("news-search")}
       />
     );
+  }
+
+  // Show news search page
+  if (currentView === "news-search") {
+    return <NewsSearchPage onBack={() => setCurrentView("landing")} />;
   }
 
   // Show about page
@@ -212,7 +219,7 @@ export default function App() {
             >
               <img
                 src="/logo.png"
-                alt="CarefullyCare Logo"
+                alt="Carefullycare Logo"
                 className="h-10 w-auto rounded-lg"
               />
               <span className="text-xl font-semibold"><span className="text-teal-600">Care</span><span className="text-orange-500">fully</span><span className="text-teal-600">care</span></span>

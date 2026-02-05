@@ -51,7 +51,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
               About Us
             </h1>
             <p className="text-xl text-gray-600">
-              Meet the team behind CarefullyCare
+              Meet the team behind Carefullycare
             </p>
           </motion.div>
 
@@ -124,7 +124,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
       <footer className="bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
-            <p>&copy; 2026 CarefullyCare. All rights reserved.</p>
+            <p>&copy; 2026 Carefullycare. All rights reserved.</p>
           </div>
         </div>
       </footer>

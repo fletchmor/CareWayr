@@ -19,6 +19,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
+import { NewsSearch } from "./news-search";
 
 interface Report {
   index: number;
@@ -485,6 +486,9 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
             </div>
           </div>
         )}
+
+        {/* News Monitoring Section */}
+        <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />
       </div>
 
       {/* Footer Actions */}
@@ -504,7 +508,7 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
             className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
           >
             <Heart className="size-4" />
-            Let CarefullyCare Help You
+            Let Carefullycare Help You
           </button>
         </div>
       </div>

@@ -479,6 +479,262 @@ app.get('/api/facilities/:facilityNumber/reports', async (req, res) => {
   }
 });
 
+// Cache for news searches
+const newsCache = new Map();
+const NEWS_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// NewsAPI configuration
+const NEWSAPI_KEY = '56bdd4e85cf043f69d95e300f6455d56';
+const NEWSAPI_URL = 'https://newsapi.org/v2/everything';
+
+// Negative news keywords for filtering
+const NEGATIVE_KEYWORDS = [
+  'abuse', 'neglect', 'assault', 'investigation', 'lawsuit',
+  'arrested', 'charged', 'violation', 'injury', 'death',
+  'allegations', 'accused', 'closed', 'revoked', 'incident',
+  'unsafe', 'danger', 'warning', 'complaint', 'cited'
+];
+
+// Childcare-related terms - article MUST contain at least one
+const CHILDCARE_TERMS = [
+  'daycare', 'day care', 'childcare', 'child care', 'preschool', 'pre-school',
+  'nursery', 'toddler', 'infant', 'kindergarten', 'early childhood',
+  'child development', 'learning center', 'kids center', 'children center',
+  'babysitter', 'nanny', 'caregiver', 'child welfare', 'foster'
+];
+
+// California locations for filtering
+const CA_LOCATIONS = [
+  'california', 'alameda', 'oakland', 'berkeley', 'fremont', 'hayward', 'livermore',
+  'san francisco', 'san jose', 'san diego', 'los angeles', 'sacramento',
+  'bay area', 'east bay', 'south bay', 'peninsula', 'silicon valley',
+  'fresno', 'bakersfield', 'riverside', 'anaheim', 'long beach', 'pasadena',
+  'santa clara', 'sunnyvale', 'palo alto', 'mountain view', 'redwood city'
+];
+
+// Terms that indicate article is NOT about a specific daycare incident (exclude these)
+const EXCLUDE_TERMS = [
+  // Business/finance
+  'stock', 'shares', 'investor', 'earnings', 'quarterly', 'market',
+  // Politics
+  'election', 'campaign', 'senate', 'congress', 'republican', 'democrat', 'biden', 'trump', 'governor',
+  // Policy/funding (not specific incidents)
+  'funding', 'budget', 'subsidy', 'subsidies', 'legislation', 'bill passes', 'proposed bill',
+  'tax credit', 'government program', 'federal program', 'state program', 'policy',
+  'affordable childcare', 'childcare crisis', 'childcare shortage', 'workforce',
+  // Entertainment/sports
+  'sports', 'game', 'season', 'playoff', 'championship',
+  'movie', 'film', 'album', 'concert', 'celebrity', 'netflix', 'streaming',
+  // Food
+  'recipe', 'restaurant', 'dining',
+  // General parenting articles (not incidents)
+  'tips for parents', 'how to choose', 'what to look for', 'parenting advice'
+];
+
+// Search negative news about a daycare using NewsAPI
+app.get('/api/news/search', async (req, res) => {
+  try {
+    const { query, daycare } = req.query;
+
+    if (!query && !daycare) {
+      return res.status(400).json({ error: 'query or daycare name is required' });
+    }
+
+    const searchTerm = query || daycare;
+    const cacheKey = `news-${searchTerm.toLowerCase().trim()}`;
+
+    // Check cache
+    const cached = newsCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < NEWS_CACHE_DURATION) {
+      console.log(`Returning cached news for: ${searchTerm}`);
+      return res.json(cached.data);
+    }
+
+    console.log(`Searching NewsAPI for: "${searchTerm}"`);
+
+    // Build query - focus on California incidents at specific daycares
+    const searchLower = searchTerm.toLowerCase();
+    const hasChildcareInSearch = ['daycare', 'childcare', 'preschool', 'nursery'].some(term => searchLower.includes(term));
+    const hasCaliforniaInSearch = ['california', 'alameda', 'oakland', 'san francisco', 'bay area', 'los angeles', 'san diego'].some(term => searchLower.includes(term));
+
+    // Build search query - focus on specific incidents, not policy
+    let searchQuery;
+    if (hasChildcareInSearch && hasCaliforniaInSearch) {
+      // Has both childcare and CA terms
+      searchQuery = `${searchTerm} AND (abuse OR neglect OR arrested OR charged OR investigation OR injury OR cited)`;
+    } else if (hasChildcareInSearch) {
+      // Has childcare, add California
+      searchQuery = `${searchTerm} AND California AND (abuse OR neglect OR arrested OR investigation)`;
+    } else if (hasCaliforniaInSearch) {
+      // Has California, add childcare
+      searchQuery = `${searchTerm} AND (daycare OR preschool) AND (abuse OR neglect OR investigation)`;
+    } else {
+      // Add both childcare and California
+      searchQuery = `${searchTerm} AND daycare AND California AND (abuse OR neglect OR investigation)`;
+    }
+
+    const url = new URL(NEWSAPI_URL);
+    url.searchParams.set('q', searchQuery);
+    url.searchParams.set('apiKey', NEWSAPI_KEY);
+    url.searchParams.set('language', 'en');
+    url.searchParams.set('sortBy', 'relevancy');
+    url.searchParams.set('pageSize', '50');
+
+    console.log(`NewsAPI query: ${searchQuery}`);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    const response = await fetch(url.toString(), {
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error('NewsAPI error:', errorData);
+      throw new Error(errorData.message || `NewsAPI error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log(`NewsAPI returned ${data.articles?.length || 0} articles`);
+
+    // Helper to normalize title for deduplication
+    const normalizeTitle = (title) => {
+      return title
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+
+    // Helper to check if two titles are similar
+    const areTitlesSimilar = (title1, title2) => {
+      const norm1 = normalizeTitle(title1);
+      const norm2 = normalizeTitle(title2);
+      if (norm1 === norm2) return true;
+
+      const words1 = norm1.split(' ').filter(w => w.length > 3);
+      const words2 = norm2.split(' ').filter(w => w.length > 3);
+      if (words1.length === 0 || words2.length === 0) return false;
+
+      const commonWords = words1.filter(w => words2.includes(w));
+      const overlapRatio = commonWords.length / Math.min(words1.length, words2.length);
+      return overlapRatio >= 0.8;
+    };
+
+    // Process and filter articles
+    const articles = (data.articles || [])
+      .filter(article => article.title && article.title !== '[Removed]')
+      .map(article => {
+        const titleLower = (article.title || '').toLowerCase();
+        const descLower = (article.description || '').toLowerCase();
+        const contentLower = titleLower + ' ' + descLower;
+
+        // Check for childcare-related terms
+        const childcareTermsFound = CHILDCARE_TERMS.filter(term => contentLower.includes(term));
+        const hasChildcareTerm = childcareTermsFound.length > 0;
+
+        // Check for California location
+        const hasCaliforniaLocation = CA_LOCATIONS.some(loc => contentLower.includes(loc));
+
+        // Check for exclusion terms (not relevant to childcare incidents)
+        const hasExcludeTerm = EXCLUDE_TERMS.some(term => contentLower.includes(term));
+
+        // Find negative keywords in the article
+        const keywordsFound = NEGATIVE_KEYWORDS.filter(kw => contentLower.includes(kw));
+
+        // Calculate relevance score - prioritize specific incidents in California
+        let relevanceScore = keywordsFound.length;
+        relevanceScore += childcareTermsFound.length * 2; // Bonus for childcare terms
+        if (hasCaliforniaLocation) {
+          relevanceScore += 5; // Strong bonus for California
+        }
+        if (titleLower.includes('daycare') || titleLower.includes('childcare') || titleLower.includes('preschool')) {
+          relevanceScore += 3; // Big bonus if childcare is in title
+        }
+        // Bonus for specific incident keywords in title (not just general news)
+        if (titleLower.includes('arrested') || titleLower.includes('charged') || titleLower.includes('abuse') || titleLower.includes('neglect')) {
+          relevanceScore += 4; // Incident-specific bonus
+        }
+
+        return {
+          title: article.title,
+          description: article.description,
+          url: article.url,
+          source: article.source?.name || 'Unknown',
+          date: article.publishedAt ? article.publishedAt.split('T')[0] : null,
+          imageUrl: article.urlToImage,
+          keywordsFound,
+          relevanceScore,
+          hasChildcareTerm,
+          hasCaliforniaLocation,
+          hasExcludeTerm,
+        };
+      })
+      // MUST have: childcare term + negative keyword + California location, must NOT have exclusion terms
+      .filter(article => {
+        if (!article.hasChildcareTerm) {
+          console.log(`Filtered (no childcare term): ${article.title?.substring(0, 50)}...`);
+          return false;
+        }
+        if (!article.hasCaliforniaLocation) {
+          console.log(`Filtered (not California): ${article.title?.substring(0, 50)}...`);
+          return false;
+        }
+        if (article.hasExcludeTerm) {
+          console.log(`Filtered (excluded topic): ${article.title?.substring(0, 50)}...`);
+          return false;
+        }
+        if (article.keywordsFound.length === 0) {
+          console.log(`Filtered (no negative keywords): ${article.title?.substring(0, 50)}...`);
+          return false;
+        }
+        return true;
+      })
+      // Sort by relevance
+      .sort((a, b) => b.relevanceScore - a.relevanceScore)
+      // Deduplicate similar titles
+      .filter((article, index, self) => {
+        return !self.slice(0, index).some(earlier => areTitlesSimilar(earlier.title, article.title));
+      })
+      // Clean up internal fields before returning
+      .map(({ hasChildcareTerm, hasCaliforniaLocation, hasExcludeTerm, ...article }) => article)
+      .slice(0, 15);
+
+    const result = {
+      query: searchTerm,
+      totalResults: articles.length,
+      articles,
+      searchedAt: new Date().toISOString(),
+    };
+
+    // Cache results
+    newsCache.set(cacheKey, {
+      data: result,
+      timestamp: Date.now(),
+    });
+
+    console.log(`Found ${articles.length} relevant news articles for: ${searchTerm}`);
+    res.json(result);
+  } catch (err) {
+    console.error('Error searching news:', err);
+
+    if (err.name === 'AbortError') {
+      return res.json({
+        query: req.query.query || req.query.daycare,
+        totalResults: 0,
+        articles: [],
+        error: 'Search timed out',
+        searchedAt: new Date().toISOString(),
+      });
+    }
+
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.listen(port, () => {
   console.log(`CarefullyCare API running at http://localhost:${port}`);
 });

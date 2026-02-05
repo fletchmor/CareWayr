@@ -242,7 +242,7 @@ export function ConciergePage({ onBack, onGetStarted }: ConciergePageProps) {
       <footer className="bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center text-gray-400">
-            <p>&copy; 2026 CarefullyCare. All rights reserved.</p>
+            <p>&copy; 2026 Carefullycare. All rights reserved.</p>
           </div>
         </div>
       </footer>
