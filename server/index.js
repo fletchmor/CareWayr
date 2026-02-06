@@ -8,6 +8,8 @@ const { Pool } = pg;
 const app = express();
 const port = process.env.PORT || 3001;
 
+const GOOGLE_PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
+
 // Database connection - use DATABASE_URL for production (Supabase), fallback to local for development
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://carefullycare:carefullycare123@localhost:15432/carefullycare',
@@ -16,6 +18,528 @@ const pool = new Pool({
 
 app.use(cors());
 app.use(express.json());
+
+// ============================================
+// COMPANY CHILDCARE BENEFITS DATABASE
+// ============================================
+// Curated database of companies known to offer childcare benefits
+// Focused on Livermore/Tri-Valley/Bay Area employers
+
+const COMPANIES_WITH_CHILDCARE_BENEFITS = [
+  // === LIVERMORE / TRI-VALLEY AREA ===
+  {
+    name: "Lawrence Livermore National Laboratory",
+    shortName: "LLNL",
+    location: { lat: 37.6819, lng: -121.7056 },
+    city: "Livermore",
+    industry: "Research & Science",
+    employees: "8000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Federal research facility offering comprehensive family benefits including backup childcare through Bright Horizons and dependent care assistance.",
+    website: "https://www.llnl.gov/join-our-team/benefits",
+  },
+  {
+    name: "Sandia National Laboratories",
+    shortName: "Sandia",
+    location: { lat: 37.6762, lng: -121.7095 },
+    city: "Livermore",
+    industry: "Research & Science",
+    employees: "1500+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "National security laboratory with family-friendly policies including backup care services and flexible work arrangements.",
+    website: "https://www.sandia.gov/careers/benefits/",
+  },
+  {
+    name: "Kaiser Permanente",
+    shortName: "Kaiser",
+    location: { lat: 37.6879, lng: -121.7680 },
+    city: "Livermore",
+    industry: "Healthcare",
+    employees: "200000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Major healthcare provider offering backup childcare, parental leave, and flexible scheduling for employees.",
+    website: "https://jobs.kaiserpermanente.org/benefits",
+  },
+  {
+    name: "Topcon Positioning Systems",
+    shortName: "Topcon",
+    location: { lat: 37.6583, lng: -121.7617 },
+    city: "Livermore",
+    industry: "Technology",
+    employees: "500+",
+    benefits: {
+      backupCare: false,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "8 weeks paid",
+    },
+    description: "Precision technology company with flexible work arrangements and dependent care FSA options.",
+    website: "https://www.topconpositioning.com/careers",
+  },
+  {
+    name: "Wente Vineyards",
+    shortName: "Wente",
+    location: { lat: 37.6285, lng: -121.7542 },
+    city: "Livermore",
+    industry: "Wine & Hospitality",
+    employees: "200+",
+    benefits: {
+      backupCare: false,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "6 weeks paid",
+    },
+    description: "Family-owned winery offering flexible scheduling for employees with families.",
+    website: "https://wentevineyards.com/careers",
+  },
+  // === PLEASANTON / DUBLIN ===
+  {
+    name: "Workday",
+    shortName: "Workday",
+    location: { lat: 37.6943, lng: -121.9262 },
+    city: "Pleasanton",
+    industry: "Technology",
+    employees: "15000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Leading HR software company known for exceptional family benefits including $5,000 annual childcare subsidy and backup care.",
+    website: "https://www.workday.com/en-us/company/careers/benefits.html",
+  },
+  {
+    name: "Safeway / Albertsons",
+    shortName: "Safeway",
+    location: { lat: 37.6604, lng: -121.8758 },
+    city: "Pleasanton",
+    industry: "Retail",
+    employees: "100000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "6 weeks paid",
+    },
+    description: "Major grocery retailer headquartered in Pleasanton with backup care benefits for corporate employees.",
+    website: "https://www.albertsonscompanies.com/careers/benefits.html",
+  },
+  {
+    name: "Ross Stores",
+    shortName: "Ross",
+    location: { lat: 37.6949, lng: -121.9017 },
+    city: "Dublin",
+    industry: "Retail",
+    employees: "90000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "8 weeks paid",
+    },
+    description: "Off-price retail corporation offering backup childcare and family-friendly benefits at headquarters.",
+    website: "https://jobs.rossstores.com/benefits",
+  },
+  {
+    name: "10x Genomics",
+    shortName: "10x Genomics",
+    location: { lat: 37.6879, lng: -121.9256 },
+    city: "Pleasanton",
+    industry: "Biotechnology",
+    employees: "1500+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "16 weeks paid",
+    },
+    description: "Innovative biotech company with generous parental leave and childcare assistance programs.",
+    website: "https://www.10xgenomics.com/careers",
+  },
+  // === MAJOR BAY AREA COMPANIES (with regional presence) ===
+  {
+    name: "Google",
+    shortName: "Google",
+    location: { lat: 37.4220, lng: -122.0841 },
+    city: "Mountain View",
+    industry: "Technology",
+    employees: "150000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "24 weeks paid",
+    },
+    description: "Industry-leading family benefits including on-site childcare centers, $5,000 childcare subsidy, and extensive backup care.",
+    website: "https://careers.google.com/benefits/",
+  },
+  {
+    name: "Apple",
+    shortName: "Apple",
+    location: { lat: 37.3349, lng: -122.0090 },
+    city: "Cupertino",
+    industry: "Technology",
+    employees: "160000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "16 weeks paid",
+    },
+    description: "Comprehensive benefits including childcare subsidies, backup care through Bright Horizons, and fertility benefits.",
+    website: "https://www.apple.com/careers/us/benefits.html",
+  },
+  {
+    name: "Meta",
+    shortName: "Meta",
+    location: { lat: 37.4850, lng: -122.1468 },
+    city: "Menlo Park",
+    industry: "Technology",
+    employees: "70000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "17 weeks paid",
+    },
+    description: "On-site childcare, $3,000 annual childcare subsidy, and 20 days of backup care per year.",
+    website: "https://www.metacareers.com/facebook-life/benefits",
+  },
+  {
+    name: "Salesforce",
+    shortName: "Salesforce",
+    location: { lat: 37.7897, lng: -122.3972 },
+    city: "San Francisco",
+    industry: "Technology",
+    employees: "70000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "26 weeks paid",
+    },
+    description: "Industry-leading 26 weeks parental leave, childcare reimbursement, and comprehensive family support programs.",
+    website: "https://www.salesforce.com/company/careers/benefits/",
+  },
+  {
+    name: "Cisco",
+    shortName: "Cisco",
+    location: { lat: 37.4089, lng: -121.9550 },
+    city: "San Jose",
+    industry: "Technology",
+    employees: "80000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "13 weeks paid",
+    },
+    description: "Two on-site childcare centers in San Jose, backup care, and childcare spending account.",
+    website: "https://www.cisco.com/c/en/us/about/careers/we-are-cisco/benefits.html",
+  },
+  {
+    name: "Intel",
+    shortName: "Intel",
+    location: { lat: 37.3875, lng: -121.9636 },
+    city: "Santa Clara",
+    industry: "Technology",
+    employees: "120000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Partnerships with 17+ local childcare centers offering priority enrollment for Intel families and backup care.",
+    website: "https://jobs.intel.com/en/benefits",
+  },
+  {
+    name: "Adobe",
+    shortName: "Adobe",
+    location: { lat: 37.3318, lng: -121.8949 },
+    city: "San Jose",
+    industry: "Technology",
+    employees: "25000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "16 weeks paid",
+    },
+    description: "20 days of fully-funded backup care through Bright Horizons, plus $100/day stipend for areas without centers.",
+    website: "https://www.adobe.com/careers/benefits.html",
+  },
+  {
+    name: "Netflix",
+    shortName: "Netflix",
+    location: { lat: 37.2563, lng: -121.9640 },
+    city: "Los Gatos",
+    industry: "Entertainment/Technology",
+    employees: "12000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "52 weeks paid",
+    },
+    description: "Industry-leading unlimited parental leave (typically 1 year), plus childcare stipends.",
+    website: "https://jobs.netflix.com/culture",
+  },
+  {
+    name: "LinkedIn",
+    shortName: "LinkedIn",
+    location: { lat: 37.4238, lng: -122.0709 },
+    city: "Sunnyvale",
+    industry: "Technology",
+    employees: "20000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "20 weeks paid",
+    },
+    description: "Comprehensive family benefits with backup care, childcare subsidies, and flexible work arrangements.",
+    website: "https://careers.linkedin.com/benefits",
+  },
+  {
+    name: "Genentech",
+    shortName: "Genentech",
+    location: { lat: 37.6282, lng: -122.3942 },
+    city: "South San Francisco",
+    industry: "Biotechnology",
+    employees: "15000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "16 weeks paid",
+    },
+    description: "On-site childcare center, backup care services, and family-focused culture with flexible work options.",
+    website: "https://www.gene.com/careers/benefits",
+  },
+  {
+    name: "Stanford Health Care",
+    shortName: "Stanford Health",
+    location: { lat: 37.4346, lng: -122.1753 },
+    city: "Palo Alto",
+    industry: "Healthcare",
+    employees: "15000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "On-campus childcare center, backup care, and comprehensive family support for healthcare workers.",
+    website: "https://stanfordhealthcare.org/careers/benefits.html",
+  },
+  {
+    name: "UCSF Medical Center",
+    shortName: "UCSF",
+    location: { lat: 37.7631, lng: -122.4586 },
+    city: "San Francisco",
+    industry: "Healthcare",
+    employees: "25000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Multiple on-site childcare centers, priority enrollment for employees, and backup care services.",
+    website: "https://ucsfhealth.org/careers/benefits",
+  },
+  {
+    name: "Chevron",
+    shortName: "Chevron",
+    location: { lat: 37.7637, lng: -122.2128 },
+    city: "San Ramon",
+    industry: "Energy",
+    employees: "45000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "Comprehensive family benefits including backup care, childcare reimbursement, and adoption assistance.",
+    website: "https://www.chevron.com/careers/why-chevron/benefits",
+  },
+  {
+    name: "Pacific Gas & Electric",
+    shortName: "PG&E",
+    location: { lat: 37.7944, lng: -122.3982 },
+    city: "Oakland",
+    industry: "Utilities",
+    employees: "25000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: false,
+      flexibleSchedule: true,
+      onSiteDaycare: false,
+      dependentCareFSA: true,
+      parentalLeave: "8 weeks paid",
+    },
+    description: "Utility company offering backup childcare and flexible scheduling options for employees with families.",
+    website: "https://www.pge.com/en_US/about-pge/careers/benefits.page",
+  },
+  {
+    name: "Clif Bar",
+    shortName: "Clif Bar",
+    location: { lat: 37.8326, lng: -122.2866 },
+    city: "Emeryville",
+    industry: "Food & Beverage",
+    employees: "1000+",
+    benefits: {
+      backupCare: true,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "12 weeks paid",
+    },
+    description: "On-site childcare center (Clif Base Camp) run by KinderCare, known for exceptional family-friendly culture.",
+    website: "https://www.clifbar.com/careers",
+  },
+  {
+    name: "Patagonia",
+    shortName: "Patagonia",
+    location: { lat: 34.4208, lng: -119.6982 },
+    city: "Ventura",
+    industry: "Retail/Apparel",
+    employees: "3000+",
+    benefits: {
+      backupCare: false,
+      childcareSubsidy: true,
+      flexibleSchedule: true,
+      onSiteDaycare: true,
+      dependentCareFSA: true,
+      parentalLeave: "16 weeks paid",
+    },
+    description: "Pioneer in on-site childcare since 1983. On-site childcare center with subsidized rates for employees.",
+    website: "https://www.patagonia.com/our-footprint/on-site-child-care.html",
+  },
+];
+
+// Helper function to calculate distance between two points
+function calculateDistance(lat1, lng1, lat2, lng2) {
+  const R = 3959; // Earth's radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// API endpoint to get companies with childcare benefits near a location
+app.get('/api/companies/childcare-benefits', (req, res) => {
+  try {
+    const { lat, lng, radius = 50 } = req.query;
+
+    if (!lat || !lng) {
+      return res.status(400).json({ error: 'lat and lng are required' });
+    }
+
+    const userLat = parseFloat(lat);
+    const userLng = parseFloat(lng);
+    const maxRadius = parseFloat(radius);
+
+    // Find companies within radius
+    const nearbyCompanies = COMPANIES_WITH_CHILDCARE_BENEFITS
+      .map(company => {
+        const distance = calculateDistance(
+          userLat, userLng,
+          company.location.lat, company.location.lng
+        );
+        return {
+          ...company,
+          distance: Math.round(distance * 10) / 10,
+        };
+      })
+      .filter(company => company.distance <= maxRadius)
+      .sort((a, b) => a.distance - b.distance);
+
+    // Calculate summary stats
+    const summary = {
+      totalCompanies: nearbyCompanies.length,
+      withOnSiteDaycare: nearbyCompanies.filter(c => c.benefits.onSiteDaycare).length,
+      withBackupCare: nearbyCompanies.filter(c => c.benefits.backupCare).length,
+      withChildcareSubsidy: nearbyCompanies.filter(c => c.benefits.childcareSubsidy).length,
+    };
+
+    res.json({
+      summary,
+      companies: nearbyCompanies,
+      searchLocation: { lat: userLat, lng: userLng },
+      radiusMiles: maxRadius,
+    });
+  } catch (err) {
+    console.error('Error fetching childcare benefits:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 // Health check
 app.get('/api/health', async (req, res) => {
@@ -39,35 +563,40 @@ app.get('/api/daycares', async (req, res) => {
     const radiusMeters = parseFloat(radius) * 1609.34; // miles to meters
 
     const query = `
-      SELECT
-        objectid as id,
-        facility_name as name,
-        facility_number as "facilityNumber",
-        facility_address as address,
-        facility_city as city,
-        facility_state as state,
-        facility_zip as zip,
-        facility_telephone as phone,
-        facility_capacity as capacity,
-        facility_status as status,
-        license_first_date as "firstLicensedDate",
-        last_visit_date as "lastInspectionDate",
-        inspection_visits as "totalInspections",
-        complaint_visits as "totalComplaints",
-        lat,
-        long as lng,
-        ST_Distance(
-          geom::geography,
-          ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
-        ) / 1609.34 AS distance
-      FROM ca.care_centers
-      WHERE facility_status = 'LICENSED'
-        AND geom IS NOT NULL
-        AND ST_DWithin(
-          geom::geography,
-          ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
-          $3
-        )
+      SELECT * FROM (
+        SELECT DISTINCT ON (COALESCE(facility_number, ''), LOWER(TRIM(facility_name)), LOWER(TRIM(facility_address)))
+          objectid as id,
+          facility_name as name,
+          facility_number as "facilityNumber",
+          facility_type as "facilityType",
+          facility_hours as "hours",
+          facility_address as address,
+          facility_city as city,
+          facility_state as state,
+          facility_zip as zip,
+          facility_telephone as phone,
+          facility_capacity as capacity,
+          facility_status as status,
+          license_first_date as "firstLicensedDate",
+          last_visit_date as "lastInspectionDate",
+          inspection_visits as "totalInspections",
+          complaint_visits as "totalComplaints",
+          lat,
+          long as lng,
+          ST_Distance(
+            geom::geography,
+            ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
+          ) / 1609.34 AS distance
+        FROM ca.care_centers
+        WHERE facility_status = 'LICENSED'
+          AND geom IS NOT NULL
+          AND ST_DWithin(
+            geom::geography,
+            ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
+            $3
+          )
+        ORDER BY COALESCE(facility_number, ''), LOWER(TRIM(facility_name)), LOWER(TRIM(facility_address)), distance
+      ) AS unique_daycares
       ORDER BY distance
       LIMIT $4
     `;
@@ -86,6 +615,8 @@ app.get('/api/daycares', async (req, res) => {
         id: row.id.toString(),
         name: row.name,
         facilityNumber: row.facilityNumber,
+        facilityType: row.facilityType,
+        hours: row.hours,
         address: `${row.address}, ${row.city}, ${row.state} ${row.zip}`,
         phone: row.phone,
         capacity: capacity,
@@ -117,6 +648,7 @@ app.get('/api/daycares/:id', async (req, res) => {
         objectid as id,
         facility_name as name,
         facility_number as "facilityNumber",
+        facility_type as "facilityType",
         facility_address as address,
         facility_city as city,
         facility_state as state,
@@ -149,6 +681,7 @@ app.get('/api/daycares/:id', async (req, res) => {
       id: row.id.toString(),
       name: row.name,
       facilityNumber: row.facilityNumber,
+      facilityType: row.facilityType,
       address: `${row.address}, ${row.city}, ${row.state} ${row.zip}`,
       phone: row.phone,
       capacity: parseInt(row.capacity) || 0,
@@ -531,7 +1064,7 @@ const EXCLUDE_TERMS = [
   'tips for parents', 'how to choose', 'what to look for', 'parenting advice'
 ];
 
-// Search negative news about a daycare using NewsAPI
+// Search news about a daycare using NewsAPI
 app.get('/api/news/search', async (req, res) => {
   try {
     const { query, daycare } = req.query;
@@ -552,33 +1085,22 @@ app.get('/api/news/search', async (req, res) => {
 
     console.log(`Searching NewsAPI for: "${searchTerm}"`);
 
-    // Build query - focus on California incidents at specific daycares
+    // Build query - search for negative news specifically about this daycare center
+    // Use exact name match to find articles mentioning this specific facility
+    const searchQuery = `"${searchTerm}"`;
     const searchLower = searchTerm.toLowerCase();
-    const hasChildcareInSearch = ['daycare', 'childcare', 'preschool', 'nursery'].some(term => searchLower.includes(term));
-    const hasCaliforniaInSearch = ['california', 'alameda', 'oakland', 'san francisco', 'bay area', 'los angeles', 'san diego'].some(term => searchLower.includes(term));
-
-    // Build search query - focus on specific incidents, not policy
-    let searchQuery;
-    if (hasChildcareInSearch && hasCaliforniaInSearch) {
-      // Has both childcare and CA terms
-      searchQuery = `${searchTerm} AND (abuse OR neglect OR arrested OR charged OR investigation OR injury OR cited)`;
-    } else if (hasChildcareInSearch) {
-      // Has childcare, add California
-      searchQuery = `${searchTerm} AND California AND (abuse OR neglect OR arrested OR investigation)`;
-    } else if (hasCaliforniaInSearch) {
-      // Has California, add childcare
-      searchQuery = `${searchTerm} AND (daycare OR preschool) AND (abuse OR neglect OR investigation)`;
-    } else {
-      // Add both childcare and California
-      searchQuery = `${searchTerm} AND daycare AND California AND (abuse OR neglect OR investigation)`;
-    }
 
     const url = new URL(NEWSAPI_URL);
     url.searchParams.set('q', searchQuery);
     url.searchParams.set('apiKey', NEWSAPI_KEY);
     url.searchParams.set('language', 'en');
-    url.searchParams.set('sortBy', 'relevancy');
-    url.searchParams.set('pageSize', '50');
+    url.searchParams.set('sortBy', 'publishedAt'); // Get most recent first
+    url.searchParams.set('pageSize', '100'); // Get more results to filter from
+
+    // Set date range - go back as far as API allows (free tier = 30 days)
+    const fromDate = new Date();
+    fromDate.setDate(fromDate.getDate() - 30);
+    url.searchParams.set('from', fromDate.toISOString().split('T')[0]);
 
     console.log(`NewsAPI query: ${searchQuery}`);
 
@@ -598,7 +1120,12 @@ app.get('/api/news/search', async (req, res) => {
     }
 
     const data = await response.json();
-    console.log(`NewsAPI returned ${data.articles?.length || 0} articles`);
+    console.log(`NewsAPI returned ${data.articles?.length || 0} raw articles`);
+
+    // Log first few article titles for debugging
+    if (data.articles?.length > 0) {
+      console.log('Sample titles:', data.articles.slice(0, 3).map(a => a.title?.substring(0, 60)));
+    }
 
     // Helper to normalize title for deduplication
     const normalizeTitle = (title) => {
@@ -673,22 +1200,30 @@ app.get('/api/news/search', async (req, res) => {
           hasExcludeTerm,
         };
       })
-      // MUST have: childcare term + negative keyword + California location, must NOT have exclusion terms
+      // Filter: MUST mention the specific daycare + have negative keywords
       .filter(article => {
-        if (!article.hasChildcareTerm) {
-          console.log(`Filtered (no childcare term): ${article.title?.substring(0, 50)}...`);
-          return false;
-        }
-        if (!article.hasCaliforniaLocation) {
-          console.log(`Filtered (not California): ${article.title?.substring(0, 50)}...`);
-          return false;
-        }
-        if (article.hasExcludeTerm) {
-          console.log(`Filtered (excluded topic): ${article.title?.substring(0, 50)}...`);
+        // Check if article mentions the specific daycare name
+        const titleLower = (article.title || '').toLowerCase();
+        const descLower = (article.description || '').toLowerCase();
+        const contentLower = titleLower + ' ' + descLower;
+
+        // Check if the daycare name appears in the article
+        const searchWords = searchLower.split(' ').filter(w => w.length > 2);
+        const hasExactMatch = contentLower.includes(searchLower);
+        const hasMostWords = searchWords.length > 0 &&
+          searchWords.filter(word => contentLower.includes(word)).length >= Math.ceil(searchWords.length * 0.7);
+        const mentionsDaycare = hasExactMatch || hasMostWords;
+
+        if (!mentionsDaycare) {
+          console.log(`Filtered (doesn't mention daycare): ${article.title?.substring(0, 50)}...`);
           return false;
         }
         if (article.keywordsFound.length === 0) {
           console.log(`Filtered (no negative keywords): ${article.title?.substring(0, 50)}...`);
+          return false;
+        }
+        if (article.hasExcludeTerm) {
+          console.log(`Filtered (excluded topic): ${article.title?.substring(0, 50)}...`);
           return false;
         }
         return true;
@@ -708,6 +1243,7 @@ app.get('/api/news/search', async (req, res) => {
       totalResults: articles.length,
       articles,
       searchedAt: new Date().toISOString(),
+      note: articles.length === 0 ? 'No negative news found about this center in the last 30 days.' : undefined,
     };
 
     // Cache results
@@ -734,6 +1270,112 @@ app.get('/api/news/search', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ===========================================
+// GOOGLE PLACES API ENDPOINTS
+// ===========================================
+
+// Endpoint 1: Find a place and get its place_id
+// Usage: GET /api/places/find?name=Little Stars Daycare&city=Livermore
+app.get('/api/places/find', async (req, res) => {
+  try {
+    // 1. Get parameters from the request
+    const { name, city } = req.query;
+
+    // 2. Validate that required parameters exist
+    if (!name || !city) {
+      return res.status(400).json({ error: 'name and city are required' });
+    }
+
+    // 3. Check that API key is configured
+    if (!GOOGLE_PLACES_API_KEY) {
+      return res.status(500).json({ error: 'Google Places API key not configured' });
+    }
+
+    // 4. Build the Google Places API URL
+    const searchQuery = encodeURIComponent(`${name} ${city} CA`);
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${searchQuery}&inputtype=textquery&fields=place_id,name,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
+
+    // 5. Call the Google Places API
+    const response = await fetch(url);
+    const data = await response.json();
+
+    // 6. Check if Google returned an error
+    if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
+      return res.status(500).json({ error: `Google API error: ${data.status}` });
+    }
+
+    // 7. Return the results (or empty array if none found)
+    res.json({
+      results: data.candidates || [],
+      status: data.status
+    });
+
+  } catch (err) {
+    console.error('Error finding place:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// TODO: Endpoint 2 - Get place details (hours) using place_id
+// Your turn! Create: GET /api/places/details?place_id=xxx
+app.get('/api/places/details', async (req, res) => {
+  try {
+    const { place_id } = req.query
+
+    if (!place_id) {
+      return res.status(400).json({ error: "place_id required" });
+    }
+
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place_id}&fields=opening_hours&key=${GOOGLE_PLACES_API_KEY}`;
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    res.json({
+      hours: data.result?.opening_hours?.weekday_text || null
+    });
+  } catch (err) {
+    console.error('Error finding place:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+// TODO: Endpoint 3 - Update a facility's hours in the database
+// Your turn! Create: POST /api/daycares/:id/hours
+// Body: { hours: "7:00 AM - 6:00 PM" }
+
+app.post('/api/daycares/:id/hours', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { hours } = req.body;
+
+    if (!hours) {
+      return res.status(400).json({ error: 'hours are required' });
+    }
+
+    const result = await pool.query(
+      'UPDATE ca.care_centers SET facility_hours = $1 WHERE objectid = $2',
+      [hours, parseInt(id)]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: 'Daycare not found' });
+    }
+
+    res.json({
+      success: true,
+      message: 'Hours updated',
+      id: id,
+      hours: hours
+    });
+  } catch (err) {
+    console.error('Error updating hours:', err);
+    res.status(500).json({ error: err.message });
+  }
+})
+
 
 app.listen(port, () => {
   console.log(`CarefullyCare API running at http://localhost:${port}`);

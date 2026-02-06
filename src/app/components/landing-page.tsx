@@ -7,16 +7,16 @@ import {
   Heart,
   ArrowRight,
   Sparkles,
-  Newspaper,
+  Building2,
 } from "lucide-react";
 
 interface LandingPageProps {
   onGetStarted: () => void;
   onAbout: () => void;
-  onNewsSearch?: () => void;
+  onEmployerBenefits?: () => void;
 }
 
-export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: LandingPageProps) {
 
   const features = [
     {
@@ -38,11 +38,11 @@ export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPage
         "See current openings and schedule tours directly through our platform.",
     },
     {
-      icon: Newspaper,
-      title: "News Monitoring",
+      icon: Building2,
+      title: "Employer Benefits",
       description:
-        "Search for news coverage about any daycare to stay informed about incidents and investigations.",
-      action: onNewsSearch,
+        "Find companies near you that offer childcare benefits like on-site daycare, backup care, and subsidies.",
+      action: onEmployerBenefits,
     },
   ];
 
@@ -96,11 +96,11 @@ export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPage
                 How It Works
               </a>
               <button
-                onClick={onNewsSearch}
+                onClick={onEmployerBenefits}
                 className="text-[rgb(84,187,186)] hover:text-teal-700 transition-colors flex items-center gap-1"
               >
-                <Newspaper className="size-4" />
-                News Monitor
+                <Building2 className="size-4" />
+                Employer Benefits
               </button>
               <button
                 onClick={onAbout}
@@ -227,10 +227,10 @@ export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPage
                     }`}
                   >
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-[rgb(84,187,186)] transition-colors ${
-                      feature.title === "News Monitoring" ? "bg-orange-100" : "bg-teal-100"
+                      feature.title === "Employer Benefits" ? "bg-purple-100" : "bg-teal-100"
                     }`}>
                       <feature.icon className={`size-6 group-hover:text-white transition-colors ${
-                        feature.title === "News Monitoring" ? "text-orange-500" : "text-[rgb(84,187,186)]"
+                        feature.title === "Employer Benefits" ? "text-purple-500" : "text-[rgb(84,187,186)]"
                       }`} />
                     </div>
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -238,8 +238,8 @@ export function LandingPage({ onGetStarted, onAbout, onNewsSearch }: LandingPage
                     </h3>
                     <p className="text-gray-600">{feature.description}</p>
                     {feature.action && (
-                      <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-orange-600 group-hover:text-orange-700">
-                        Search News <ArrowRight className="size-4" />
+                      <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-purple-600 group-hover:text-purple-700">
+                        View Companies <ArrowRight className="size-4" />
                       </span>
                     )}
                   </CardWrapper>

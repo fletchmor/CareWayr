@@ -4,35 +4,29 @@ import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
 import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
-import { DaycareMap, type Workplace } from "@/app/components/daycare-map";
+import { DaycareMap, type Workplace, type EmployerCompany } from "@/app/components/daycare-map";
 import { AboutPage } from "@/app/components/about-page";
 import { ConciergePage } from "@/app/components/concierge-page";
-import { NewsSearchPage } from "@/app/components/news-search-page";
+import { EmployerBenefits } from "@/app/components/employer-benefits";
 
 // Default location: 447 McLeod Street, Livermore, CA 94550
 const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "news-search";
+type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits";
 
 interface Filters {
   maxDistance: number;
-  daycareTypes: string[];
+  facilityTypes: string[];
 }
 
-const DAYCARE_TYPES = [
-  { id: "infant", label: "Infant Care", maxCapacity: 20 },
-  { id: "preschool", label: "Preschool", minCapacity: 21, maxCapacity: 50 },
-  { id: "daycare", label: "Daycare Center", minCapacity: 51, maxCapacity: 100 },
-  { id: "large", label: "Large Daycare Center", minCapacity: 101 },
+// Facility types from the California CDSS database
+const FACILITY_TYPES = [
+  { id: "INFANT CENTER", label: "Infant Center", color: "pink" },
+  { id: "DAY CARE CENTER", label: "Childcare Center", color: "teal" },
+  { id: "PRESCHOOL", label: "Preschool", color: "purple" },
+  { id: "SCHOOL AGE DAY CARE CENTER", label: "School Age Center", color: "blue" },
 ];
-
-const getDaycareType = (capacity: number): string => {
-  if (capacity <= 20) return "infant";
-  if (capacity <= 50) return "preschool";
-  if (capacity <= 100) return "daycare";
-  return "large";
-};
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>("landing");
@@ -42,16 +36,18 @@ export default function App() {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<Filters>({
     maxDistance: 15,
-    daycareTypes: [],
+    facilityTypes: [],
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
   const [showDaycarePins, setShowDaycarePins] = useState(true);
   const [showWorkplacePins, setShowWorkplacePins] = useState(true);
+  const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(true);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
   const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
+  const [employerBenefits, setEmployerBenefits] = useState<EmployerCompany[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,6 +108,29 @@ export default function App() {
     fetchWorkplaces();
   }, [currentView, workplaces.length]);
 
+  // Fetch employer benefits when search view is shown
+  useEffect(() => {
+    if (currentView !== "search") return;
+    if (employerBenefits.length > 0) return;
+
+    const fetchEmployerBenefits = async () => {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/companies/childcare-benefits?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=50`
+        );
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.companies) {
+          setEmployerBenefits(data.companies);
+        }
+      } catch (err) {
+        console.error("Failed to fetch employer benefits:", err);
+      }
+    };
+
+    fetchEmployerBenefits();
+  }, [currentView, employerBenefits.length]);
+
   // Scroll to pinned daycare in the list when clicking a map marker
   useEffect(() => {
     if (pinnedDaycare) {
@@ -132,10 +151,11 @@ export default function App() {
       if (!matchesSearch) return false;
     }
 
-    // Type filter
-    if (filters.daycareTypes.length > 0) {
-      const daycareType = getDaycareType(daycare.capacity);
-      if (!filters.daycareTypes.includes(daycareType)) return false;
+    // Facility type filter
+    if (filters.facilityTypes.length > 0) {
+      if (!daycare.facilityType || !filters.facilityTypes.includes(daycare.facilityType)) {
+        return false;
+      }
     }
 
     return true;
@@ -164,14 +184,57 @@ export default function App() {
       <LandingPage
         onGetStarted={() => setCurrentView("needs-form")}
         onAbout={() => setCurrentView("about")}
-        onNewsSearch={() => setCurrentView("news-search")}
+        onEmployerBenefits={() => setCurrentView("employer-benefits")}
       />
     );
   }
 
-  // Show news search page
-  if (currentView === "news-search") {
-    return <NewsSearchPage onBack={() => setCurrentView("landing")} />;
+  // Show employer benefits page
+  if (currentView === "employer-benefits") {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+        {/* Header */}
+        <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
+          <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <button
+              onClick={() => setCurrentView("landing")}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              <ArrowLeft className="size-5" />
+              <span className="font-medium">Back</span>
+            </button>
+            <div className="flex items-center gap-2">
+              <img src="/logo.png" alt="Carefullycare Logo" className="size-6" />
+              <span className="font-bold text-xl text-gray-900">Carefullycare</span>
+            </div>
+            <div className="w-20" />
+          </div>
+        </header>
+
+        {/* Hero */}
+        <div className="bg-gradient-to-r from-teal-500 to-teal-600 text-white py-12">
+          <div className="max-w-4xl mx-auto px-4 text-center">
+            <div className="bg-white/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Building2 className="size-8" />
+            </div>
+            <h1 className="text-3xl font-bold mb-3">Employer Childcare Benefits</h1>
+            <p className="text-lg text-white/90 max-w-2xl mx-auto">
+              Discover companies near you that offer childcare benefits like on-site daycare,
+              backup care, and childcare subsidies.
+            </p>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="max-w-4xl mx-auto px-4 py-8">
+          <div className="mb-6 flex items-center gap-2 text-sm text-gray-600">
+            <MapPin className="size-4" />
+            <span>Showing employers within 50 miles of Livermore, CA</span>
+          </div>
+          <EmployerBenefits lat={USER_LOCATION.lat} lng={USER_LOCATION.lng} radius={50} />
+        </div>
+      </div>
+    );
   }
 
   // Show about page
@@ -205,7 +268,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.daycareTypes.length;
+  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -284,26 +347,29 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Daycare Type Filter */}
+                {/* Facility Type Filter */}
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-900 mb-3">
-                    Daycare Type
+                    Facility Type
                   </label>
                   <div className="space-y-2">
-                    {DAYCARE_TYPES.map((type) => (
+                    {FACILITY_TYPES.map((type) => (
                       <button
                         key={type.id}
                         onClick={() => {
                           setFilters({
                             ...filters,
-                            daycareTypes: filters.daycareTypes.includes(type.id)
-                              ? filters.daycareTypes.filter(t => t !== type.id)
-                              : [...filters.daycareTypes, type.id]
+                            facilityTypes: filters.facilityTypes.includes(type.id)
+                              ? filters.facilityTypes.filter(t => t !== type.id)
+                              : [...filters.facilityTypes, type.id]
                           });
                         }}
                         className={`w-full px-4 py-3 rounded-xl text-left font-medium transition-colors ${
-                          filters.daycareTypes.includes(type.id)
-                            ? "bg-teal-600 text-white"
+                          filters.facilityTypes.includes(type.id)
+                            ? type.color === "pink" ? "bg-pink-600 text-white"
+                            : type.color === "purple" ? "bg-purple-600 text-white"
+                            : type.color === "blue" ? "bg-blue-600 text-white"
+                            : "bg-teal-600 text-white"
                             : "bg-gray-50 text-gray-700 hover:bg-gray-100"
                         }`}
                       >
@@ -317,7 +383,7 @@ export default function App() {
               {/* Filters Footer */}
               <div className="p-4 border-t border-gray-200 shrink-0 space-y-2">
                 <button
-                  onClick={() => setFilters({ maxDistance: 15, daycareTypes: [] })}
+                  onClick={() => setFilters({ maxDistance: 15, facilityTypes: [] })}
                   className="w-full py-3 text-gray-600 hover:text-gray-900 font-medium transition-colors"
                 >
                   Reset Filters
@@ -465,6 +531,7 @@ export default function App() {
               <DaycareMap
                 daycares={showDaycarePins ? mapDaycares : []}
                 workplaces={showWorkplacePins ? workplaces : []}
+                employerCompanies={showEmployerBenefitsPins ? employerBenefits : []}
                 userLocation={USER_LOCATION}
                 selectedDaycare={selectedDaycare}
                 pinnedDaycare={pinnedDaycare}
@@ -498,6 +565,18 @@ export default function App() {
                 >
                   <Building2 className="size-4" />
                   Workplaces
+                </button>
+                <button
+                  onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    showEmployerBenefitsPins
+                      ? "bg-green-100 text-green-700"
+                      : "bg-gray-100 text-gray-500"
+                  }`}
+                  title="Toggle employer childcare benefits"
+                >
+                  <Baby className="size-4" />
+                  Employer Benefits
                 </button>
               </div>
               {/* Pinned daycare info box */}

@@ -27,6 +27,7 @@ interface NewsSearchResult {
   articles: NewsArticle[];
   searchedAt: string;
   error?: string;
+  note?: string;
 }
 
 interface NewsSearchProps {
@@ -131,7 +132,7 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
                 </div>
                 <p className="text-green-800 font-medium">No negative news found</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  No concerning news articles were found for this facility.
+                  {results.note || "No concerning news articles were found for this facility."}
                 </p>
               </div>
             ) : (
@@ -213,9 +214,9 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
         <div className="text-sm text-amber-800">
           <p className="font-medium">About this search</p>
           <p className="mt-1">
-            This tool searches for news articles mentioning the daycare name along with concerning keywords
-            (abuse, neglect, investigation, lawsuit, etc.). Results are filtered by relevance.
-            Data is provided by NewsAPI, covering recent news from thousands of sources.
+            This tool searches for news articles about daycare incidents (abuse, neglect, investigations, etc.).
+            Results are filtered to show only relevant childcare news.
+            Note: Search covers the last 30 days of news from thousands of sources.
           </p>
         </div>
       </div>
@@ -256,8 +257,7 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
                 No Negative News Found
               </h3>
               <p className="text-green-700">
-                No concerning news articles were found for "{results.query}".
-                This is a good sign, but always do your own research.
+                {results.note || `No concerning news articles were found for "${results.query}". This is a good sign, but always do your own research.`}
               </p>
             </div>
           ) : (
