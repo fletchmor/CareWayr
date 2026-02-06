@@ -248,7 +248,7 @@ export default function App() {
       <ConciergePage
         onBack={() => setCurrentView("search")}
         onGetStarted={() => {
-          // TODO: Implement consultation scheduling
+          // Future feature: consultation scheduling
           alert("Consultation scheduling coming soon! Please contact us directly.");
         }}
       />

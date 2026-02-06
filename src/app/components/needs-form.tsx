@@ -11,7 +11,12 @@ import {
   Clock,
   CalendarDays,
   Users,
+  LucideIcon,
 } from "lucide-react";
+
+// =============================================================================
+// Types
+// =============================================================================
 
 export interface Child {
   id: string;
@@ -39,7 +44,29 @@ interface NeedsFormProps {
   onBack: () => void;
 }
 
-const careTypeOptions = [
+interface CareTypeOption {
+  id: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+interface DayOption {
+  id: string;
+  label: string;
+  fullLabel: string;
+}
+
+interface StartDateOption {
+  id: string;
+  label: string;
+}
+
+// =============================================================================
+// Constants
+// =============================================================================
+
+const CARE_TYPE_OPTIONS: CareTypeOption[] = [
   {
     id: "daycare",
     label: "Daycare Center",
@@ -78,7 +105,7 @@ const careTypeOptions = [
   },
 ];
 
-const daysOfWeek = [
+const DAYS_OF_WEEK: DayOption[] = [
   { id: "monday", label: "Mon", fullLabel: "Monday" },
   { id: "tuesday", label: "Tue", fullLabel: "Tuesday" },
   { id: "wednesday", label: "Wed", fullLabel: "Wednesday" },
@@ -88,7 +115,7 @@ const daysOfWeek = [
   { id: "sunday", label: "Sun", fullLabel: "Sunday" },
 ];
 
-const startDateOptions = [
+const START_DATE_OPTIONS: StartDateOption[] = [
   { id: "immediately", label: "Immediately" },
   { id: "2-weeks", label: "Within 2 weeks" },
   { id: "1-month", label: "Within 1 month" },
@@ -97,7 +124,7 @@ const startDateOptions = [
   { id: "flexible", label: "Flexible / Just browsing" },
 ];
 
-const ageOptions = [
+const AGE_OPTIONS = [
   "0-6 months",
   "6-12 months",
   "1 year",
@@ -108,10 +135,219 @@ const ageOptions = [
   "6+ years",
 ];
 
+const DEFAULT_SCHEDULE = { startTime: "08:00", endTime: "18:00" };
+
+// =============================================================================
+// Sub-Components
+// =============================================================================
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-3">
+      <img src="/logo.png" alt="" className="h-10 w-auto rounded-lg" aria-hidden="true" />
+      <span className="text-xl font-semibold">
+        <span className="text-teal-600">Care</span>
+        <span className="text-orange-500">fully</span>
+        <span className="text-teal-600">care</span>
+      </span>
+    </div>
+  );
+}
+
+interface ChildRowProps {
+  child: Child;
+  index: number;
+  canRemove: boolean;
+  onAgeChange: (id: string, age: string) => void;
+  onRemove: (id: string) => void;
+}
+
+function ChildRow({ child, index, canRemove, onAgeChange, onRemove }: ChildRowProps) {
+  return (
+    <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
+      <span className="text-sm font-medium text-gray-500 w-20">Child {index + 1}</span>
+      <select
+        value={child.age}
+        onChange={(e) => onAgeChange(child.id, e.target.value)}
+        className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        aria-label={`Age for child ${index + 1}`}
+      >
+        <option value="">Select age</option>
+        {AGE_OPTIONS.map((age) => (
+          <option key={age} value={age}>
+            {age}
+          </option>
+        ))}
+      </select>
+      {canRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(child.id)}
+          className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+          aria-label={`Remove child ${index + 1}`}
+        >
+          <Trash2 className="size-5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface CareTypeCardProps {
+  option: CareTypeOption;
+  isSelected: boolean;
+  onToggle: () => void;
+}
+
+function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`p-4 rounded-xl border-2 text-left transition-all ${
+        isSelected
+          ? "border-blue-600 bg-blue-50"
+          : "border-gray-200 hover:border-gray-300 bg-white"
+      }`}
+      aria-pressed={isSelected}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={`p-2 rounded-lg ${
+            isSelected ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"
+          }`}
+        >
+          <option.icon className="size-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p className={`font-medium ${isSelected ? "text-blue-900" : "text-gray-900"}`}>
+            {option.label}
+          </p>
+          <p className="text-sm text-gray-500">{option.description}</p>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+interface DayButtonProps {
+  day: DayOption;
+  isSelected: boolean;
+  onToggle: () => void;
+}
+
+function DayButton({ day, isSelected, onToggle }: DayButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`px-6 py-3 rounded-xl font-medium transition-all ${
+        isSelected
+          ? "bg-blue-600 text-white"
+          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+      }`}
+      aria-pressed={isSelected}
+    >
+      {day.label}
+    </button>
+  );
+}
+
+interface DayScheduleRowProps {
+  day: DayOption;
+  schedule: DaySchedule;
+  onUpdate: (field: "startTime" | "endTime", value: string) => void;
+}
+
+function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      className="p-4 bg-blue-50 rounded-xl border border-blue-100"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <Clock className="size-4 text-blue-600" aria-hidden="true" />
+        <span className="font-medium text-blue-900">{day.fullLabel}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Drop-off</label>
+          <input
+            type="time"
+            value={schedule.startTime}
+            onChange={(e) => onUpdate("startTime", e.target.value)}
+            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Pick-up</label>
+          <input
+            type="time"
+            value={schedule.endTime}
+            onChange={(e) => onUpdate("endTime", e.target.value)}
+            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+interface StartDateButtonProps {
+  option: StartDateOption;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function StartDateButton({ option, isSelected, onSelect }: StartDateButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`px-4 py-3 rounded-xl font-medium transition-all ${
+        isSelected
+          ? "bg-blue-600 text-white"
+          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+      }`}
+      aria-pressed={isSelected}
+    >
+      {option.label}
+    </button>
+  );
+}
+
+interface FormSectionProps {
+  icon: LucideIcon;
+  title: string;
+  children: React.ReactNode;
+  delay?: number;
+}
+
+function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProps) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay }}
+      className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
+    >
+      <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
+        <Icon className="size-5 text-blue-600" aria-hidden="true" />
+        {title}
+      </h2>
+      {children}
+    </motion.section>
+  );
+}
+
+// =============================================================================
+// Main Component
+// =============================================================================
+
 export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
-  const [children, setChildren] = useState<Child[]>([
-    { id: "1", age: "" },
-  ]);
+  const [children, setChildren] = useState<Child[]>([{ id: "1", age: "" }]);
   const [careTypes, setCareTypes] = useState<string[]>([]);
   const [daySchedules, setDaySchedules] = useState<DaySchedule[]>([]);
   const [startDate, setStartDate] = useState("");
@@ -132,9 +368,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
 
   const toggleCareType = (typeId: string) => {
     setCareTypes((prev) =>
-      prev.includes(typeId)
-        ? prev.filter((t) => t !== typeId)
-        : [...prev, typeId]
+      prev.includes(typeId) ? prev.filter((t) => t !== typeId) : [...prev, typeId]
     );
   };
 
@@ -143,32 +377,18 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
     if (exists) {
       setDaySchedules(daySchedules.filter((s) => s.dayId !== dayId));
     } else {
-      setDaySchedules([
-        ...daySchedules,
-        { dayId, startTime: "08:00", endTime: "18:00" },
-      ]);
+      setDaySchedules([...daySchedules, { dayId, ...DEFAULT_SCHEDULE }]);
     }
   };
 
-  const updateDaySchedule = (
-    dayId: string,
-    field: "startTime" | "endTime",
-    value: string
-  ) => {
+  const updateDaySchedule = (dayId: string, field: "startTime" | "endTime", value: string) => {
     setDaySchedules(
-      daySchedules.map((s) =>
-        s.dayId === dayId ? { ...s, [field]: value } : s
-      )
+      daySchedules.map((s) => (s.dayId === dayId ? { ...s, [field]: value } : s))
     );
   };
 
-  const isDaySelected = (dayId: string) => {
-    return daySchedules.some((s) => s.dayId === dayId);
-  };
-
-  const getDaySchedule = (dayId: string) => {
-    return daySchedules.find((s) => s.dayId === dayId);
-  };
+  const isDaySelected = (dayId: string) => daySchedules.some((s) => s.dayId === dayId);
+  const getDaySchedule = (dayId: string) => daySchedules.find((s) => s.dayId === dayId);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,8 +397,8 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
       careTypes,
       daysNeeded: daySchedules.map((s) => s.dayId),
       daySchedules,
-      startTime: daySchedules[0]?.startTime || "08:00",
-      endTime: daySchedules[0]?.endTime || "18:00",
+      startTime: daySchedules[0]?.startTime || DEFAULT_SCHEDULE.startTime,
+      endTime: daySchedules[0]?.endTime || DEFAULT_SCHEDULE.endTime,
       startDate,
     });
   };
@@ -195,23 +415,13 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
       <header className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <img
-                src="/logo.png"
-                alt="Carefullycare"
-                className="h-10 w-auto rounded-lg"
-              />
-              <span className="text-xl font-semibold">
-                <span className="text-teal-600">Care</span>
-                <span className="text-orange-500">fully</span>
-                <span className="text-teal-600">care</span>
-              </span>
-            </div>
+            <Logo />
             <button
+              type="button"
               onClick={onBack}
-              className="flex items-center gap-2 text-[rgb(84,187,186)] hover:text-teal-700 transition-colors"
+              className="flex items-center gap-2 text-teal-600 hover:text-teal-700 transition-colors"
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-4" aria-hidden="true" />
               Back
             </button>
           </div>
@@ -228,152 +438,77 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Tell Us About Your Care Needs
             </h1>
-            <p className="text-xl text-gray-600">
-              Help us find the perfect match for your family
-            </p>
+            <p className="text-xl text-gray-600">Help us find the perfect match for your family</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-10">
             {/* Children Section */}
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
+            <FormSection
+              icon={Baby}
+              title="Children Needing Care"
+              delay={0.1}
             >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-3">
-                <img src="/baby-icon.png" alt="Child" className="size-10" />
-                Children Needing Care
-              </h2>
               <div className="space-y-4">
                 {children.map((child, index) => (
-                  <div
+                  <ChildRow
                     key={child.id}
-                    className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl"
-                  >
-                    <span className="text-sm font-medium text-gray-500 w-20">
-                      Child {index + 1}
-                    </span>
-                    <select
-                      value={child.age}
-                      onChange={(e) => updateChildAge(child.id, e.target.value)}
-                      className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="">Select age</option>
-                      {ageOptions.map((age) => (
-                        <option key={age} value={age}>
-                          {age}
-                        </option>
-                      ))}
-                    </select>
-                    {children.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeChild(child.id)}
-                        className="p-2 text-gray-400 hover:text-red-500 transition-colors"
-                      >
-                        <Trash2 className="size-5" />
-                      </button>
-                    )}
-                  </div>
+                    child={child}
+                    index={index}
+                    canRemove={children.length > 1}
+                    onAgeChange={updateChildAge}
+                    onRemove={removeChild}
+                  />
                 ))}
                 <button
                   type="button"
                   onClick={addChild}
                   className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors"
                 >
-                  <Plus className="size-5" />
+                  <Plus className="size-5" aria-hidden="true" />
                   Add Another Child
                 </button>
               </div>
-            </motion.section>
+            </FormSection>
 
             {/* Care Type Section */}
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
+            <FormSection
+              icon={Building2}
+              title="Type of Care Needed"
+              delay={0.2}
             >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-                <Building2 className="size-5 text-blue-600" />
-                Type of Care Needed
-              </h2>
               <p className="text-gray-600 mb-4">Select all that apply</p>
               <div className="grid sm:grid-cols-2 gap-4">
-                {careTypeOptions.map((option) => (
-                  <button
+                {CARE_TYPE_OPTIONS.map((option) => (
+                  <CareTypeCard
                     key={option.id}
-                    type="button"
-                    onClick={() => toggleCareType(option.id)}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
-                      careTypes.includes(option.id)
-                        ? "border-blue-600 bg-blue-50"
-                        : "border-gray-200 hover:border-gray-300 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div
-                        className={`p-2 rounded-lg ${
-                          careTypes.includes(option.id)
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        <option.icon className="size-5" />
-                      </div>
-                      <div>
-                        <p
-                          className={`font-medium ${
-                            careTypes.includes(option.id)
-                              ? "text-blue-900"
-                              : "text-gray-900"
-                          }`}
-                        >
-                          {option.label}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {option.description}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
+                    option={option}
+                    isSelected={careTypes.includes(option.id)}
+                    onToggle={() => toggleCareType(option.id)}
+                  />
                 ))}
               </div>
-            </motion.section>
+            </FormSection>
 
-            {/* Days Needed Section with Time Pickers */}
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
+            {/* Days & Hours Section */}
+            <FormSection
+              icon={CalendarDays}
+              title="Days & Hours Needed"
+              delay={0.3}
             >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-                <CalendarDays className="size-5 text-blue-600" />
-                Days & Hours Needed
-              </h2>
               <p className="text-gray-600 mb-4">
                 Select the days you need care and set the hours for each day
               </p>
               <div className="flex flex-wrap gap-3 mb-6">
-                {daysOfWeek.map((day) => (
-                  <button
+                {DAYS_OF_WEEK.map((day) => (
+                  <DayButton
                     key={day.id}
-                    type="button"
-                    onClick={() => toggleDay(day.id)}
-                    className={`px-6 py-3 rounded-xl font-medium transition-all ${
-                      isDaySelected(day.id)
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
-                  >
-                    {day.label}
-                  </button>
+                    day={day}
+                    isSelected={isDaySelected(day.id)}
+                    onToggle={() => toggleDay(day.id)}
+                  />
                 ))}
               </div>
 
-              {/* Time pickers for selected days */}
               <AnimatePresence>
                 {daySchedules.length > 0 && (
                   <motion.div
@@ -382,96 +517,40 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                     exit={{ opacity: 0, height: 0 }}
                     className="space-y-4"
                   >
-                    {daysOfWeek
-                      .filter((day) => isDaySelected(day.id))
-                      .map((day) => {
-                        const schedule = getDaySchedule(day.id);
-                        return (
-                          <motion.div
-                            key={day.id}
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            className="p-4 bg-blue-50 rounded-xl border border-blue-100"
-                          >
-                            <div className="flex items-center gap-2 mb-3">
-                              <Clock className="size-4 text-blue-600" />
-                              <span className="font-medium text-blue-900">
-                                {day.fullLabel}
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                  Drop-off
-                                </label>
-                                <input
-                                  type="time"
-                                  value={schedule?.startTime || "08:00"}
-                                  onChange={(e) =>
-                                    updateDaySchedule(
-                                      day.id,
-                                      "startTime",
-                                      e.target.value
-                                    )
-                                  }
-                                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                  Pick-up
-                                </label>
-                                <input
-                                  type="time"
-                                  value={schedule?.endTime || "18:00"}
-                                  onChange={(e) =>
-                                    updateDaySchedule(
-                                      day.id,
-                                      "endTime",
-                                      e.target.value
-                                    )
-                                  }
-                                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                              </div>
-                            </div>
-                          </motion.div>
-                        );
-                      })}
+                    {DAYS_OF_WEEK.filter((day) => isDaySelected(day.id)).map((day) => {
+                      const schedule = getDaySchedule(day.id);
+                      if (!schedule) return null;
+                      return (
+                        <DayScheduleRow
+                          key={day.id}
+                          day={day}
+                          schedule={schedule}
+                          onUpdate={(field, value) => updateDaySchedule(day.id, field, value)}
+                        />
+                      );
+                    })}
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.section>
+            </FormSection>
 
             {/* Start Date Section */}
-            <motion.section
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
+            <FormSection
+              icon={CalendarDays}
+              title="When Do You Need to Start?"
+              delay={0.4}
             >
-              <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-                <CalendarDays className="size-5 text-blue-600" />
-                When Do You Need to Start?
-              </h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {startDateOptions.map((option) => (
-                  <button
+                {START_DATE_OPTIONS.map((option) => (
+                  <StartDateButton
                     key={option.id}
-                    type="button"
-                    onClick={() => setStartDate(option.id)}
-                    className={`px-4 py-3 rounded-xl font-medium transition-all ${
-                      startDate === option.id
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
+                    option={option}
+                    isSelected={startDate === option.id}
+                    onSelect={() => setStartDate(option.id)}
+                  />
                 ))}
               </div>
-            </motion.section>
+            </FormSection>
 
             {/* Submit Button */}
             <motion.div
@@ -490,7 +569,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                 }`}
               >
                 Find Matching Daycares
-                <ArrowRight className="size-5" />
+                <ArrowRight className="size-5" aria-hidden="true" />
               </button>
             </motion.div>
           </form>

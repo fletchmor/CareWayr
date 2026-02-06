@@ -1317,8 +1317,7 @@ app.get('/api/places/find', async (req, res) => {
   }
 });
 
-// TODO: Endpoint 2 - Get place details (hours) using place_id
-// Your turn! Create: GET /api/places/details?place_id=xxx
+// Get place details (hours) from Google Places API
 app.get('/api/places/details', async (req, res) => {
   try {
     const { place_id } = req.query
@@ -1336,16 +1335,12 @@ app.get('/api/places/details', async (req, res) => {
       hours: data.result?.opening_hours?.weekday_text || null
     });
   } catch (err) {
-    console.error('Error finding place:', err);
+    console.error('Error getting place details:', err);
     res.status(500).json({ error: err.message });
   }
 });
 
-
-// TODO: Endpoint 3 - Update a facility's hours in the database
-// Your turn! Create: POST /api/daycares/:id/hours
-// Body: { hours: "7:00 AM - 6:00 PM" }
-
+// Update facility hours in database
 app.post('/api/daycares/:id/hours', async (req, res) => {
   try {
     const { id } = req.params;

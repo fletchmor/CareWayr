@@ -2,7 +2,13 @@
 
 A childcare discovery platform for California families.
 
-## Running the App
+## Deployment
+
+- **Frontend**: Vercel
+- **Backend**: Render (https://carefully-care.onrender.com)
+- **Database**: Supabase (PostgreSQL with PostGIS)
+
+## Running Locally
 
 ```bash
 # Install dependencies
@@ -22,36 +28,65 @@ The frontend runs on `http://localhost:5173` and the backend on `http://localhos
 ```
 carefullycare-poc/
 ├── server/
-│   └── index.js              # Backend API - all endpoints live here
+│   └── index.js                  # Backend API - all endpoints
 ├── src/app/
-│   ├── App.tsx               # Main app - routing, state, filters
+│   ├── App.tsx                   # Main app - routing, state, filters
 │   └── components/
+│       ├── about-page.tsx        # About page
+│       ├── concierge-page.tsx    # Concierge service page
 │       ├── daycare-card.tsx      # Individual daycare card in list
 │       ├── daycare-detail.tsx    # Detail view when you click a daycare
 │       ├── daycare-map.tsx       # Map component with markers
-│       ├── employer-benefits.tsx # Employer benefits page
+│       ├── employer-benefits.tsx # Employer childcare benefits page
 │       ├── landing-page.tsx      # Home page
 │       ├── needs-form.tsx        # Initial preferences form
-│       └── about-page.tsx        # About page
-└── database/
-    └── setup.sql             # Database schema
+│       └── news-search.tsx       # News monitoring component
+├── scripts/
+│   ├── fetch-hours.js            # Fetch hours from Google Places API
+│   └── fetch-hours-livermore.js  # Fetch hours for Livermore area
+├── database/
+│   ├── setup.sql                 # Local PostgreSQL setup
+│   └── supabase-setup.sql        # Supabase setup
+└── public/
+    └── logo.png                  # App logo
 ```
 
-## Common Edits & Where to Make Them
+## Environment Variables
+
+Create a `.env` file in the root:
+
+```bash
+# Database (Supabase connection string)
+DATABASE_URL=postgresql://postgres:PASSWORD@db.PROJECT.supabase.co:5432/postgres
+
+# Google Places API (for fetching facility hours)
+GOOGLE_PLACES_API_KEY=your_google_api_key
+
+# Frontend API URL (for local development)
+VITE_API_URL=http://localhost:3001
+```
+
+**Vercel Environment Variables:**
+- `VITE_API_URL` = Your Render URL (https://carefully-care.onrender.com)
+
+**Render Environment Variables:**
+- `DATABASE_URL` = Your Supabase connection string
+- `GOOGLE_PLACES_API_KEY` = Your Google API key
+
+## Common Edits
 
 | What you want to change | File | Location |
 |------------------------|------|----------|
-| Filter options (facility types, distance) | `src/app/App.tsx` | Lines 24-29 (`FACILITY_TYPES` array) |
-| Card labels (badge text like "Childcare Center") | `src/app/components/daycare-card.tsx` | Lines 4-10 (`formatFacilityType` function) |
-| Card layout (what info shows on each card) | `src/app/components/daycare-card.tsx` | |
-| Detail page (info when clicking a daycare) | `src/app/components/daycare-detail.tsx` | |
-| Map markers & popups | `src/app/components/daycare-map.tsx` | |
-| Landing page text/layout | `src/app/components/landing-page.tsx` | |
-| API endpoints (what data is fetched) | `server/index.js` | |
-| Employer benefits data | `server/index.js` | Lines 20-480 (`COMPANIES_WITH_CHILDCARE_BENEFITS` array) |
-| News filtering keywords | `server/index.js` | Lines 1020-1050 |
+| Filter options | `src/app/App.tsx` | `FACILITY_TYPES` array |
+| Card labels | `src/app/components/daycare-card.tsx` | `formatFacilityType` function |
+| Card layout | `src/app/components/daycare-card.tsx` | |
+| Detail page | `src/app/components/daycare-detail.tsx` | |
+| Map markers | `src/app/components/daycare-map.tsx` | |
+| Landing page | `src/app/components/landing-page.tsx` | |
+| API endpoints | `server/index.js` | |
+| Employer benefits | `server/index.js` | `COMPANIES_WITH_CHILDCARE_BENEFITS` array |
 
-## Editing Labels & Display Text
+## Editing Labels
 
 ### Filter Button Labels (App.tsx)
 
@@ -64,8 +99,8 @@ const FACILITY_TYPES = [
 ];
 ```
 
-- `id` = must match database value exactly (don't change unless database changes)
-- `label` = what users see in the filter buttons (change this freely)
+- `id` = must match database value exactly
+- `label` = display text (change freely)
 - `color` = button color when selected
 
 ### Card Badge Labels (daycare-card.tsx)
@@ -82,55 +117,50 @@ const formatFacilityType = (type: string): string => {
 };
 ```
 
-- Left side (key) = database value (don't change)
-- Right side (value) = display text (change this freely)
+## Scripts
 
-## Changing Colors
+### Fetch Hours from Google Places
 
-Colors use Tailwind CSS classes. Common patterns:
+```bash
+# Fetch hours for daycares (general)
+node scripts/fetch-hours.js 100
 
+# Fetch hours for Livermore area specifically
+node scripts/fetch-hours-livermore.js
+```
+
+## Tailwind Colors
+
+Colors use Tailwind CSS classes:
 - `bg-teal-600` = background color
 - `text-pink-700` = text color
 - `border-gray-200` = border color
 
-Color scale: 50 (lightest) → 950 (darkest)
+Scale: 50 (lightest) → 950 (darkest)
 
-Available colors: `slate`, `gray`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`
-
-## Adding New Data Fields
-
-1. Add the field to the SQL query in `server/index.js`
-2. Add it to the response mapping in the same endpoint
-3. Update the TypeScript interface in the component (e.g., `Daycare` in `daycare-card.tsx`)
-4. Use the field in the component JSX
+Available: `slate`, `gray`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`
 
 ## Troubleshooting
 
 ### Changes not appearing?
 
-1. **Backend changes**: Restart `npm run server`
-2. **Frontend changes**: Usually hot-reloads automatically
-3. **Still not working**: Hard refresh browser (Cmd+Shift+R on Mac)
-4. **Cache issues**: Run `rm -rf node_modules/.vite` then restart `npm run dev`
+1. **Backend**: Restart `npm run server`
+2. **Frontend**: Hard refresh (Cmd+Shift+R)
+3. **Cache issues**: `rm -rf node_modules/.vite` then restart
 
-### API not working?
+### Production not updating?
 
-- Make sure PostgreSQL is running
-- Check the server terminal for error messages
-- Verify database connection settings in `server/index.js`
-
-## Environment Variables
-
-Create a `.env` file in the root:
-
-```
-VITE_API_URL=http://localhost:3001
-```
-
-For production, set this to your deployed API URL.
+1. Push changes to git
+2. Vercel auto-deploys on push
+3. Render may need manual redeploy
 
 ## Database
 
-The app uses PostgreSQL with PostGIS for geographic queries. See `database/setup.sql` for the schema.
+PostgreSQL with PostGIS for geographic queries.
 
 Key table: `ca.care_centers` - California childcare facility data from CDSS.
+
+To add a new column:
+```sql
+ALTER TABLE ca.care_centers ADD COLUMN column_name TEXT;
+```

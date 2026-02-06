@@ -1,36 +1,26 @@
 import { MapPin, ChevronRight, Map, Check } from "lucide-react";
 
-// Format facility type for display
-const formatFacilityType = (type: string): string => {
-  const typeMap: Record<string, string> = {
-    "INFANT CENTER": "Infant Center",
-    "DAY CARE CENTER": "Childcare Center",
-    "PRESCHOOL": "Preschool",
-    "SCHOOL AGE DAY CARE CENTER": "School Age Center",
-  };
-  return typeMap[type] || type;
-};
+// =============================================================================
+// Types
+// =============================================================================
 
 export interface Daycare {
   id: string;
   name: string;
-  facilityNumber?: string;
-  facilityType?: string;
-  hours?: string;
   address: string;
   distance: number;
   capacity: number;
+  lat: number;
+  lng: number;
+  facilityNumber?: string;
+  facilityType?: string;
+  hours?: string;
   phone?: string;
   status?: string;
-  // Compliance/Inspection fields
   firstLicensedDate: string;
   lastInspectionDate: string;
   totalInspections: number;
   totalComplaints: number;
-  // Location
-  lat: number;
-  lng: number;
-  // Optional fields (for backward compatibility)
   image?: string;
   price?: number;
   ageRange?: string;
@@ -50,111 +40,208 @@ interface DaycareCardProps {
   onCompareToggle?: () => void;
 }
 
+// =============================================================================
+// Constants
+// =============================================================================
+
+const FACILITY_TYPE_LABELS: Record<string, string> = {
+  "INFANT CENTER": "Infant Center",
+  "DAY CARE CENTER": "Childcare Center",
+  "PRESCHOOL": "Preschool",
+  "SCHOOL AGE DAY CARE CENTER": "School Age Center",
+};
+
+const FACILITY_TYPE_STYLES: Record<string, string> = {
+  infant: "bg-pink-100 text-pink-700",
+  preschool: "bg-purple-100 text-purple-700",
+  school: "bg-blue-100 text-blue-700",
+  default: "bg-teal-100 text-teal-700",
+};
+
+// =============================================================================
+// Utility Functions
+// =============================================================================
+
+/** Formats raw facility type from database to display label */
+const formatFacilityType = (type: string): string => {
+  return FACILITY_TYPE_LABELS[type] ?? type;
+};
+
+/** Returns appropriate style classes based on facility type */
+const getFacilityTypeStyle = (type: string): string => {
+  const typeLower = type.toLowerCase();
+
+  if (typeLower.includes("infant")) return FACILITY_TYPE_STYLES.infant;
+  if (typeLower.includes("preschool")) return FACILITY_TYPE_STYLES.preschool;
+  if (typeLower.includes("school")) return FACILITY_TYPE_STYLES.school;
+
+  return FACILITY_TYPE_STYLES.default;
+};
+
+/** Returns card border/shadow styles based on state */
+const getCardStyles = (isCompared: boolean, isSelected: boolean, isPinned: boolean): string => {
+  if (isCompared) return "border-blue-600 shadow-lg ring-2 ring-blue-100";
+  if (isSelected) return "border-teal-600 shadow-lg ring-2 ring-teal-100";
+  if (isPinned) return "border-teal-400 shadow-md";
+  return "border-gray-100 hover:border-gray-200 hover:shadow-md";
+};
+
+// =============================================================================
+// Sub-Components
+// =============================================================================
+
+interface CompareButtonProps {
+  isCompared: boolean;
+  canCompare: boolean;
+  onClick: () => void;
+}
+
+function CompareButton({ isCompared, canCompare, onClick }: CompareButtonProps) {
+  const isDisabled = !canCompare && !isCompared;
+
+  const getButtonStyle = () => {
+    if (isCompared) return "bg-blue-600 border-blue-600 text-white";
+    if (canCompare) return "border-gray-300 hover:border-blue-400 text-transparent";
+    return "border-gray-200 bg-gray-50 cursor-not-allowed text-transparent";
+  };
+
+  const getTooltip = () => {
+    if (isCompared) return "Remove from comparison";
+    if (canCompare) return "Add to comparison (max 3)";
+    return "Maximum 3 selected";
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      disabled={isDisabled}
+      aria-label={getTooltip()}
+      aria-pressed={isCompared}
+      title={getTooltip()}
+      className={`shrink-0 mr-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${getButtonStyle()}`}
+    >
+      <Check className="size-4" strokeWidth={3} />
+    </button>
+  );
+}
+
+interface MapPinButtonProps {
+  isPinned: boolean;
+  onClick: () => void;
+}
+
+function MapPinButton({ isPinned, onClick }: MapPinButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      aria-label={isPinned ? "Unpin from map" : "Show on map"}
+      aria-pressed={isPinned}
+      title="Show on map"
+      className={`shrink-0 mr-3 p-2 rounded-lg transition-colors ${
+        isPinned
+          ? "bg-teal-100 text-teal-600"
+          : "bg-gray-100 text-gray-500 hover:bg-teal-50 hover:text-teal-600"
+      }`}
+    >
+      <Map className="size-5" />
+    </button>
+  );
+}
+
+interface FacilityBadgeProps {
+  type: string;
+}
+
+function FacilityBadge({ type }: FacilityBadgeProps) {
+  return (
+    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded mb-2 ${getFacilityTypeStyle(type)}`}>
+      {formatFacilityType(type)}
+    </span>
+  );
+}
+
+// =============================================================================
+// Main Component
+// =============================================================================
+
 export function DaycareCard({
   daycare,
-  isSelected,
-  isPinned,
-  isCompared,
+  isSelected = false,
+  isPinned = false,
+  isCompared = false,
   canCompare = true,
   onClick,
   onPinClick,
   onCompareToggle,
 }: DaycareCardProps) {
   return (
-    <div
+    <article
       onClick={onClick}
-      className={`w-full bg-white rounded-xl overflow-hidden text-left transition-all border-2 cursor-pointer ${
-        isCompared
-          ? "border-blue-600 shadow-lg ring-2 ring-blue-100"
-          : isSelected
-          ? "border-teal-600 shadow-lg ring-2 ring-teal-100"
-          : isPinned
-          ? "border-teal-400 shadow-md"
-          : "border-gray-100 hover:border-gray-200 hover:shadow-md"
-      }`}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === "Enter" && onClick()}
+      aria-label={`${daycare.name} - ${daycare.distance} miles away`}
+      className={`w-full bg-white rounded-xl overflow-hidden text-left transition-all border-2 cursor-pointer ${getCardStyles(isCompared, isSelected, isPinned)}`}
     >
       <div className="flex p-4">
-        {/* Compare checkbox */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onCompareToggle?.();
-          }}
-          disabled={!canCompare && !isCompared}
-          className={`shrink-0 mr-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${
-            isCompared
-              ? "bg-blue-600 border-blue-600 text-white"
-              : canCompare
-              ? "border-gray-300 hover:border-blue-400 text-transparent"
-              : "border-gray-200 bg-gray-50 cursor-not-allowed text-transparent"
-          }`}
-          title={isCompared ? "Remove from comparison" : canCompare ? "Add to comparison (max 3)" : "Maximum 3 selected"}
-        >
-          <Check className="size-4" strokeWidth={3} />
-        </button>
+        {/* Compare Checkbox */}
+        {onCompareToggle && (
+          <CompareButton
+            isCompared={isCompared}
+            canCompare={canCompare}
+            onClick={onCompareToggle}
+          />
+        )}
 
-        {/* Map pin button */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onPinClick?.();
-          }}
-          className={`shrink-0 mr-3 p-2 rounded-lg transition-colors ${
-            isPinned
-              ? "bg-teal-100 text-teal-600"
-              : "bg-gray-100 text-gray-500 hover:bg-teal-50 hover:text-teal-600"
-          }`}
-          title="Show on map"
-        >
-          <Map className="size-5" />
-        </button>
+        {/* Map Pin Button */}
+        {onPinClick && (
+          <MapPinButton isPinned={isPinned} onClick={onPinClick} />
+        )}
 
-        {/* Main content */}
-        <div className="flex-1 min-w-0 text-left">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-gray-900 mb-1 truncate">
             {daycare.name}
           </h3>
 
-          <div className="flex items-center gap-1 text-sm text-gray-500 mb-1">
-            <MapPin className="size-3.5 shrink-0" />
+          <address className="flex items-center gap-1 text-sm text-gray-500 mb-1 not-italic">
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{daycare.address}</span>
-          </div>
+          </address>
 
-          {/* Facility type badge */}
-          {daycare.facilityType && (
-            <div className={`inline-block text-xs font-medium px-2 py-0.5 rounded mb-2 ${
-              daycare.facilityType.toLowerCase().includes('infant')
-                ? 'bg-pink-100 text-pink-700'
-                : daycare.facilityType.toLowerCase().includes('preschool')
-                ? 'bg-purple-100 text-purple-700'
-                : daycare.facilityType.toLowerCase().includes('school')
-                ? 'bg-blue-100 text-blue-700'
-                : 'bg-teal-100 text-teal-700'
-            }`}>
-              {formatFacilityType(daycare.facilityType)}
-            </div>
-          )}
+          {daycare.facilityType && <FacilityBadge type={daycare.facilityType} />}
 
           <div className="flex items-center gap-3 text-sm text-gray-600">
-            <span className="inline-flex items-center gap-1">
-              Capacity: {daycare.capacity}
-            </span>
+            <span>Capacity: {daycare.capacity}</span>
+
             {daycare.hours && (
               <>
-                <span className="text-gray-300">|</span>
-                <span className="text-gray-600">{daycare.hours}</span>
+                <span className="text-gray-300" aria-hidden="true">|</span>
+                <span>{daycare.hours}</span>
               </>
             )}
+
             <span className="text-teal-600 font-medium">
               {daycare.distance} mi
             </span>
           </div>
         </div>
 
-        <div className="flex items-center pl-3">
-          <ChevronRight className={`size-5 transition-colors ${isSelected ? "text-teal-600" : "text-gray-400"}`} />
+        {/* Chevron */}
+        <div className="flex items-center pl-3" aria-hidden="true">
+          <ChevronRight
+            className={`size-5 transition-colors ${isSelected ? "text-teal-600" : "text-gray-400"}`}
+          />
         </div>
       </div>
-    </div>
+    </article>
   );
 }

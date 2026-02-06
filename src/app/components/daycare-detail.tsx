@@ -21,6 +21,17 @@ import {
 import type { Daycare } from "./daycare-card";
 import { NewsSearch } from "./news-search";
 
+// =============================================================================
+// Types
+// =============================================================================
+
+interface Deficiency {
+  type: string;
+  dueDate: string;
+  citation: string;
+  description: string;
+}
+
 interface Report {
   index: number;
   type: "complaint" | "inspection";
@@ -29,12 +40,7 @@ interface Report {
   allegations: string[];
   findings: string | null;
   findingsTruncated?: boolean;
-  deficiencies: Array<{
-    type: string;
-    dueDate: string;
-    citation: string;
-    description: string;
-  }>;
+  deficiencies: Deficiency[];
   narrative: string | null;
   narrativeTruncated?: boolean;
 }
@@ -45,14 +51,250 @@ interface DaycareDetailProps {
   onConcierge?: () => void;
 }
 
+// =============================================================================
+// Constants
+// =============================================================================
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+const CDSS_BASE_URL = "https://www.ccld.dss.ca.gov/carefacilitysearch/FacDetail";
+
+const OUTCOME_STYLES: Record<string, { icon: typeof AlertTriangle; colorClass: string }> = {
+  Substantiated: { icon: AlertTriangle, colorClass: "text-red-700 bg-red-50 text-red-500" },
+  Unsubstantiated: { icon: CheckCircle2, colorClass: "text-green-700 bg-green-50 text-green-500" },
+  Inconclusive: { icon: XCircle, colorClass: "text-amber-700 bg-amber-50 text-amber-500" },
+};
+
+// =============================================================================
+// Utility Functions
+// =============================================================================
+
+const formatDate = (dateString: string | null): string => {
+  if (!dateString) return "N/A";
+  const parts = dateString.split("/");
+  if (parts.length === 3) {
+    const [month, day, year] = parts;
+    const fullYear = year.length === 2 ? (parseInt(year) > 50 ? `19${year}` : `20${year}`) : year;
+    return new Date(`${fullYear}-${month}-${day}`).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
+  return dateString;
+};
+
+const getOutcomeStyle = (outcome: Report["outcome"]) => {
+  if (!outcome) return null;
+  return OUTCOME_STYLES[outcome] || null;
+};
+
+// =============================================================================
+// Sub-Components
+// =============================================================================
+
+interface InfoCardProps {
+  icon: typeof Phone;
+  label: string;
+  value: string;
+}
+
+function InfoCard({ icon: Icon, label, value }: InfoCardProps) {
+  return (
+    <div className="bg-gray-50 rounded-xl p-4">
+      <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
+        <Icon className="size-4" aria-hidden="true" />
+        {label}
+      </div>
+      <p className="font-semibold text-gray-900">{value}</p>
+    </div>
+  );
+}
+
+interface FacilityInfoRowProps {
+  icon: typeof Users;
+  label: string;
+  value: string;
+  iconBgClass?: string;
+  iconColorClass?: string;
+  valueColorClass?: string;
+}
+
+function FacilityInfoRow({
+  icon: Icon,
+  label,
+  value,
+  iconBgClass = "bg-white",
+  iconColorClass = "text-teal-600",
+  valueColorClass = "text-gray-900",
+}: FacilityInfoRowProps) {
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className={`${iconBgClass} p-2 rounded-lg`}>
+          <Icon className={`size-5 ${iconColorClass}`} aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-sm text-gray-500">{label}</p>
+          <p className={`font-semibold ${valueColorClass}`}>{value}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ReportCardProps {
+  report: Report;
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+function ReportCard({ report, isExpanded, onToggle }: ReportCardProps) {
+  const outcomeStyle = getOutcomeStyle(report.outcome);
+  const OutcomeIcon = outcomeStyle?.icon;
+
+  return (
+    <div className="bg-white rounded-lg border border-amber-200 overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full p-3 flex items-center justify-between text-left hover:bg-amber-50/50 transition-colors"
+        aria-expanded={isExpanded}
+      >
+        <div className="flex items-center gap-3">
+          {report.type === "complaint" ? (
+            <AlertTriangle className="size-4 text-amber-600 shrink-0" aria-hidden="true" />
+          ) : (
+            <ClipboardCheck className="size-4 text-gray-600 shrink-0" aria-hidden="true" />
+          )}
+          <div>
+            <p className="font-medium text-gray-900 text-sm">
+              {report.type === "complaint" ? "Complaint Investigation" : "Facility Inspection"}
+            </p>
+            <p className="text-xs text-gray-500">{formatDate(report.date)}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {report.outcome && outcomeStyle && OutcomeIcon && (
+            <span
+              className={`px-2 py-0.5 rounded text-xs font-medium flex items-center gap-1 ${outcomeStyle.colorClass.split(" ").slice(0, 2).join(" ")}`}
+            >
+              <OutcomeIcon className={`size-4 ${outcomeStyle.colorClass.split(" ")[2]}`} />
+              {report.outcome}
+            </span>
+          )}
+          {isExpanded ? (
+            <ChevronUp className="size-4 text-gray-400" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="size-4 text-gray-400" aria-hidden="true" />
+          )}
+        </div>
+      </button>
+
+      {isExpanded && (
+        <div className="px-3 pb-3 border-t border-amber-100">
+          {report.allegations.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-gray-700 mb-1">Allegation:</p>
+              {report.allegations.map((allegation, i) => (
+                <p key={i} className="text-sm text-gray-600 bg-gray-50 p-2 rounded">
+                  {allegation}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {report.findings && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-gray-700 mb-1">Findings:</p>
+              <p className="text-sm text-gray-600 bg-gray-50 p-2 rounded whitespace-pre-wrap">
+                {report.findings}
+                {report.findingsTruncated && (
+                  <span className="text-amber-600 italic">
+                    {" "}
+                    [View full report on CDSS for complete details]
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+
+          {report.narrative && !report.findings && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-gray-700 mb-1">Narrative:</p>
+              <p className="text-sm text-gray-600 bg-gray-50 p-2 rounded whitespace-pre-wrap">
+                {report.narrative}
+                {report.narrativeTruncated && (
+                  <span className="text-amber-600 italic">
+                    {" "}
+                    [View full report on CDSS for complete details]
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+
+          {report.deficiencies.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-gray-700 mb-1">
+                Deficiencies ({report.deficiencies.length}):
+              </p>
+              <div className="space-y-2">
+                {report.deficiencies.map((def, i) => (
+                  <div key={i} className="text-sm bg-red-50 p-2 rounded border border-red-100">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                          def.type === "Type A"
+                            ? "bg-red-200 text-red-800"
+                            : "bg-amber-200 text-amber-800"
+                        }`}
+                      >
+                        {def.type}
+                      </span>
+                      <span className="text-xs text-gray-500">Citation: {def.citation}</span>
+                    </div>
+                    <p className="text-gray-700">{def.description}</p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Correction due: {formatDate(def.dueDate)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CleanRecordBadge() {
+  return (
+    <div className="bg-green-50 rounded-xl p-5 mb-6">
+      <div className="flex items-center gap-3">
+        <div className="bg-green-100 p-3 rounded-full">
+          <CheckCircle2 className="size-6 text-green-600" aria-hidden="true" />
+        </div>
+        <div>
+          <h3 className="font-semibold text-green-800">Clean Record</h3>
+          <p className="text-sm text-green-700">This facility has no complaint visits on record.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// Main Component
+// =============================================================================
+
 export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailProps) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportsError, setReportsError] = useState<string | null>(null);
   const [expandedReports, setExpandedReports] = useState<Set<number>>(new Set());
   const [showAllReports, setShowAllReports] = useState(false);
-
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
   useEffect(() => {
     if (daycare.facilityNumber && daycare.totalComplaints > 0) {
@@ -68,7 +310,7 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
 
     try {
       const response = await fetch(
-        `${apiUrl}/api/facilities/${daycare.facilityNumber}/reports?limit=10`
+        `${API_URL}/api/facilities/${daycare.facilityNumber}/reports?limit=10`
       );
       if (!response.ok) {
         throw new Error("Failed to fetch reports");
@@ -82,26 +324,8 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
     }
   };
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return "N/A";
-    // Handle MM/DD/YY or MM/DD/YYYY format from API
-    const parts = dateString.split("/");
-    if (parts.length === 3) {
-      const [month, day, year] = parts;
-      const fullYear = year.length === 2
-        ? (parseInt(year) > 50 ? `19${year}` : `20${year}`)
-        : year;
-      return new Date(`${fullYear}-${month}-${day}`).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    }
-    return dateString;
-  };
-
   const toggleReportExpanded = (index: number) => {
-    setExpandedReports(prev => {
+    setExpandedReports((prev) => {
       const next = new Set(prev);
       if (next.has(index)) {
         next.delete(index);
@@ -112,78 +336,38 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
     });
   };
 
-  const getOutcomeIcon = (outcome: Report["outcome"]) => {
-    switch (outcome) {
-      case "Substantiated":
-        return <AlertTriangle className="size-4 text-red-500" />;
-      case "Unsubstantiated":
-        return <CheckCircle2 className="size-4 text-green-500" />;
-      case "Inconclusive":
-        return <XCircle className="size-4 text-amber-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getOutcomeColor = (outcome: Report["outcome"]) => {
-    switch (outcome) {
-      case "Substantiated":
-        return "text-red-700 bg-red-50";
-      case "Unsubstantiated":
-        return "text-green-700 bg-green-50";
-      case "Inconclusive":
-        return "text-amber-700 bg-amber-50";
-      default:
-        return "text-gray-700 bg-gray-50";
-    }
-  };
-
-  const complaintReports = reports.filter(r => r.type === "complaint");
-  const inspectionReports = reports.filter(r => r.type === "inspection");
+  const complaintReports = reports.filter((r) => r.type === "complaint");
+  const inspectionReports = reports.filter((r) => r.type === "inspection");
   const displayedReports = showAllReports ? reports : reports.slice(0, 3);
 
   return (
     <div className="bg-white h-full flex flex-col">
       {/* Header */}
-      <div className="relative bg-teal-600 p-6 shrink-0">
+      <header className="relative bg-teal-600 p-6 shrink-0">
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-4 right-4 bg-white/20 hover:bg-white/30 p-2 rounded-full transition-colors"
+          aria-label="Close details"
         >
-          <X className="size-5 text-white" />
+          <X className="size-5 text-white" aria-hidden="true" />
         </button>
         <h2 className="text-xl font-bold text-white mb-2 pr-12">{daycare.name}</h2>
-        <div className="flex items-center gap-1 text-white/90 text-sm">
-          <MapPin className="size-4" />
+        <address className="flex items-center gap-1 text-white/90 text-sm not-italic">
+          <MapPin className="size-4" aria-hidden="true" />
           <span>{daycare.address}</span>
-        </div>
+        </address>
         {daycare.facilityNumber && (
-          <div className="mt-2 text-white/70 text-xs">
-            Facility #{daycare.facilityNumber}
-          </div>
+          <div className="mt-2 text-white/70 text-xs">Facility #{daycare.facilityNumber}</div>
         )}
-      </div>
+      </header>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-6">
         {/* Quick Info */}
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="bg-gray-50 rounded-xl p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
-              <Phone className="size-4" />
-              Phone
-            </div>
-            <p className="font-semibold text-gray-900">
-              {daycare.phone || "N/A"}
-            </p>
-          </div>
-          <div className="bg-gray-50 rounded-xl p-4">
-            <div className="flex items-center gap-2 text-gray-500 text-sm mb-1">
-              <Users className="size-4" />
-              Capacity
-            </div>
-            <p className="font-semibold text-gray-900">{daycare.capacity} children</p>
-          </div>
+          <InfoCard icon={Phone} label="Phone" value={daycare.phone || "N/A"} />
+          <InfoCard icon={Users} label="Capacity" value={`${daycare.capacity} children`} />
         </div>
 
         {/* Distance */}
@@ -194,117 +378,83 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
           </div>
         </div>
 
-        {/* Facility & Compliance Info */}
-        <div className="bg-teal-50 rounded-xl p-5 mb-6">
+        {/* Facility Information */}
+        <section className="bg-teal-50 rounded-xl p-5 mb-6">
           <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <Building2 className="size-5 text-teal-600" />
+            <Building2 className="size-5 text-teal-600" aria-hidden="true" />
             Facility Information
           </h3>
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-white p-2 rounded-lg">
-                  <Users className="size-5 text-teal-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Facility Capacity</p>
-                  <p className="font-semibold text-gray-900">
-                    {daycare.capacity} children
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-white p-2 rounded-lg">
-                  <Calendar className="size-5 text-teal-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">First Licensed</p>
-                  <p className="font-semibold text-gray-900">
-                    {formatDate(daycare.firstLicensedDate)}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <FacilityInfoRow
+              icon={Users}
+              label="Facility Capacity"
+              value={`${daycare.capacity} children`}
+            />
+            <FacilityInfoRow
+              icon={Calendar}
+              label="First Licensed"
+              value={formatDate(daycare.firstLicensedDate)}
+            />
           </div>
-        </div>
+        </section>
 
-        {/* Inspection Info */}
-        <div className="bg-gray-50 rounded-xl p-5 mb-6">
+        {/* Inspection History */}
+        <section className="bg-gray-50 rounded-xl p-5 mb-6">
           <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <ClipboardCheck className="size-5 text-gray-700" />
+            <ClipboardCheck className="size-5 text-gray-700" aria-hidden="true" />
             Inspection History
           </h3>
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-white p-2 rounded-lg">
-                  <Calendar className="size-5 text-gray-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Last Inspection</p>
-                  <p className="font-semibold text-gray-900">
-                    {formatDate(daycare.lastInspectionDate)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-white p-2 rounded-lg">
-                  <ClipboardCheck className="size-5 text-gray-600" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Total Inspections</p>
-                  <p className="font-semibold text-gray-900">
-                    {daycare.totalInspections} visits
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${daycare.totalComplaints === 0 ? "bg-green-100" : "bg-amber-100"}`}>
-                  <AlertCircle className={`size-5 ${daycare.totalComplaints === 0 ? "text-green-600" : "text-amber-600"}`} />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-500">Complaint Visits</p>
-                  <p className={`font-semibold ${daycare.totalComplaints === 0 ? "text-green-700" : "text-amber-700"}`}>
-                    {daycare.totalComplaints === 0
-                      ? "No complaints"
-                      : `${daycare.totalComplaints} complaint${daycare.totalComplaints > 1 ? "s" : ""}`}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <FacilityInfoRow
+              icon={Calendar}
+              label="Last Inspection"
+              value={formatDate(daycare.lastInspectionDate)}
+              iconBgClass="bg-white"
+              iconColorClass="text-gray-600"
+            />
+            <FacilityInfoRow
+              icon={ClipboardCheck}
+              label="Total Inspections"
+              value={`${daycare.totalInspections} visits`}
+              iconBgClass="bg-white"
+              iconColorClass="text-gray-600"
+            />
+            <FacilityInfoRow
+              icon={AlertCircle}
+              label="Complaint Visits"
+              value={
+                daycare.totalComplaints === 0
+                  ? "No complaints"
+                  : `${daycare.totalComplaints} complaint${daycare.totalComplaints > 1 ? "s" : ""}`
+              }
+              iconBgClass={daycare.totalComplaints === 0 ? "bg-green-100" : "bg-amber-100"}
+              iconColorClass={daycare.totalComplaints === 0 ? "text-green-600" : "text-amber-600"}
+              valueColorClass={daycare.totalComplaints === 0 ? "text-green-700" : "text-amber-700"}
+            />
           </div>
-        </div>
+        </section>
 
-        {/* Detailed Reports Section */}
+        {/* Detailed Reports */}
         {daycare.totalComplaints > 0 && (
-          <div className="bg-amber-50 rounded-xl p-5 mb-6">
+          <section className="bg-amber-50 rounded-xl p-5 mb-6">
             <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <FileText className="size-5 text-amber-600" />
+              <FileText className="size-5 text-amber-600" aria-hidden="true" />
               Inspection & Complaint Reports
               {daycare.facilityNumber && (
                 <a
-                  href={`https://www.ccld.dss.ca.gov/carefacilitysearch/FacDetail/${daycare.facilityNumber}`}
+                  href={`${CDSS_BASE_URL}/${daycare.facilityNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="ml-auto text-xs text-amber-700 hover:text-amber-800 flex items-center gap-1"
                 >
-                  View on CDSS <ExternalLink className="size-3" />
+                  View on CDSS <ExternalLink className="size-3" aria-hidden="true" />
                 </a>
               )}
             </h3>
 
             {loadingReports && (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="size-6 text-amber-600 animate-spin" />
+                <Loader2 className="size-6 text-amber-600 animate-spin" aria-hidden="true" />
                 <span className="ml-2 text-sm text-gray-600">Loading reports...</span>
               </div>
             )}
@@ -313,6 +463,7 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
               <div className="text-center py-4 text-red-600 text-sm">
                 {reportsError}
                 <button
+                  type="button"
                   onClick={fetchReports}
                   className="ml-2 underline hover:no-underline"
                 >
@@ -323,142 +474,44 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
 
             {!loadingReports && !reportsError && reports.length === 0 && (
               <p className="text-sm text-gray-600 text-center py-4">
-                No detailed reports available. Reports from April 2015 onward are typically available.
+                No detailed reports available. Reports from April 2015 onward are typically
+                available.
               </p>
             )}
 
             {!loadingReports && reports.length > 0 && (
               <>
-                {/* Summary */}
                 <div className="flex gap-4 mb-4 text-sm">
                   <div className="flex items-center gap-1">
-                    <AlertTriangle className="size-4 text-amber-600" />
-                    <span>{complaintReports.length} complaint report{complaintReports.length !== 1 ? "s" : ""}</span>
+                    <AlertTriangle className="size-4 text-amber-600" aria-hidden="true" />
+                    <span>
+                      {complaintReports.length} complaint report
+                      {complaintReports.length !== 1 ? "s" : ""}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <ClipboardCheck className="size-4 text-gray-600" />
-                    <span>{inspectionReports.length} inspection{inspectionReports.length !== 1 ? "s" : ""}</span>
+                    <ClipboardCheck className="size-4 text-gray-600" aria-hidden="true" />
+                    <span>
+                      {inspectionReports.length} inspection
+                      {inspectionReports.length !== 1 ? "s" : ""}
+                    </span>
                   </div>
                 </div>
 
-                {/* Report List */}
                 <div className="space-y-3">
                   {displayedReports.map((report) => (
-                    <div
+                    <ReportCard
                       key={report.index}
-                      className="bg-white rounded-lg border border-amber-200 overflow-hidden"
-                    >
-                      <button
-                        onClick={() => toggleReportExpanded(report.index)}
-                        className="w-full p-3 flex items-center justify-between text-left hover:bg-amber-50/50 transition-colors"
-                      >
-                        <div className="flex items-center gap-3">
-                          {report.type === "complaint" ? (
-                            <AlertTriangle className="size-4 text-amber-600 shrink-0" />
-                          ) : (
-                            <ClipboardCheck className="size-4 text-gray-600 shrink-0" />
-                          )}
-                          <div>
-                            <p className="font-medium text-gray-900 text-sm">
-                              {report.type === "complaint" ? "Complaint Investigation" : "Facility Inspection"}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {formatDate(report.date)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {report.outcome && (
-                            <span className={`px-2 py-0.5 rounded text-xs font-medium flex items-center gap-1 ${getOutcomeColor(report.outcome)}`}>
-                              {getOutcomeIcon(report.outcome)}
-                              {report.outcome}
-                            </span>
-                          )}
-                          {expandedReports.has(report.index) ? (
-                            <ChevronUp className="size-4 text-gray-400" />
-                          ) : (
-                            <ChevronDown className="size-4 text-gray-400" />
-                          )}
-                        </div>
-                      </button>
-
-                      {expandedReports.has(report.index) && (
-                        <div className="px-3 pb-3 border-t border-amber-100">
-                          {/* Allegations */}
-                          {report.allegations.length > 0 && (
-                            <div className="mt-3">
-                              <p className="text-xs font-semibold text-gray-700 mb-1">Allegation:</p>
-                              {report.allegations.map((allegation, i) => (
-                                <p key={i} className="text-sm text-gray-600 bg-gray-50 p-2 rounded">
-                                  {allegation}
-                                </p>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Findings */}
-                          {report.findings && (
-                            <div className="mt-3">
-                              <p className="text-xs font-semibold text-gray-700 mb-1">Findings:</p>
-                              <p className="text-sm text-gray-600 bg-gray-50 p-2 rounded whitespace-pre-wrap">
-                                {report.findings}
-                                {report.findingsTruncated && (
-                                  <span className="text-amber-600 italic"> [View full report on CDSS for complete details]</span>
-                                )}
-                              </p>
-                            </div>
-                          )}
-
-                          {/* Narrative (for inspections) */}
-                          {report.narrative && !report.findings && (
-                            <div className="mt-3">
-                              <p className="text-xs font-semibold text-gray-700 mb-1">Narrative:</p>
-                              <p className="text-sm text-gray-600 bg-gray-50 p-2 rounded whitespace-pre-wrap">
-                                {report.narrative}
-                                {report.narrativeTruncated && (
-                                  <span className="text-amber-600 italic"> [View full report on CDSS for complete details]</span>
-                                )}
-                              </p>
-                            </div>
-                          )}
-
-                          {/* Deficiencies */}
-                          {report.deficiencies.length > 0 && (
-                            <div className="mt-3">
-                              <p className="text-xs font-semibold text-gray-700 mb-1">
-                                Deficiencies ({report.deficiencies.length}):
-                              </p>
-                              <div className="space-y-2">
-                                {report.deficiencies.map((def, i) => (
-                                  <div key={i} className="text-sm bg-red-50 p-2 rounded border border-red-100">
-                                    <div className="flex items-center gap-2 mb-1">
-                                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
-                                        def.type === "Type A" ? "bg-red-200 text-red-800" : "bg-amber-200 text-amber-800"
-                                      }`}>
-                                        {def.type}
-                                      </span>
-                                      <span className="text-xs text-gray-500">
-                                        Citation: {def.citation}
-                                      </span>
-                                    </div>
-                                    <p className="text-gray-700">{def.description}</p>
-                                    <p className="text-xs text-gray-500 mt-1">
-                                      Correction due: {formatDate(def.dueDate)}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                      report={report}
+                      isExpanded={expandedReports.has(report.index)}
+                      onToggle={() => toggleReportExpanded(report.index)}
+                    />
                   ))}
                 </div>
 
-                {/* Show More/Less */}
                 {reports.length > 3 && (
                   <button
+                    type="button"
                     onClick={() => setShowAllReports(!showAllReports)}
                     className="mt-3 w-full text-center text-sm text-amber-700 hover:text-amber-800 font-medium"
                   >
@@ -467,51 +520,37 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
                 )}
               </>
             )}
-          </div>
+          </section>
         )}
 
-        {/* No Complaints Badge */}
-        {daycare.totalComplaints === 0 && (
-          <div className="bg-green-50 rounded-xl p-5 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="bg-green-100 p-3 rounded-full">
-                <CheckCircle2 className="size-6 text-green-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-green-800">Clean Record</h3>
-                <p className="text-sm text-green-700">
-                  This facility has no complaint visits on record.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        {daycare.totalComplaints === 0 && <CleanRecordBadge />}
 
-        {/* News Monitoring Section */}
+        {/* News Monitoring */}
         <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />
       </div>
 
       {/* Footer Actions */}
-      <div className="p-4 border-t border-gray-100 bg-white shrink-0">
+      <footer className="p-4 border-t border-gray-100 bg-white shrink-0">
         <div className="flex flex-col gap-3">
           {daycare.phone && (
             <a
               href={`tel:${daycare.phone}`}
               className="w-full inline-flex items-center justify-center gap-2 bg-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-teal-700 transition-colors"
             >
-              <Phone className="size-4" />
+              <Phone className="size-4" aria-hidden="true" />
               Call Childcare Center
             </a>
           )}
           <button
+            type="button"
             onClick={onConcierge}
             className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
           >
-            <Heart className="size-4" />
+            <Heart className="size-4" aria-hidden="true" />
             Let Carefullycare Help You
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
