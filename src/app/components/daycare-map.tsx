@@ -1,9 +1,7 @@
-import { useEffect, useRef } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from "react-leaflet";
+import { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap, Circle, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
-import "leaflet-routing-machine";
 import type { Daycare } from "./daycare-card";
 
 // =============================================================================
@@ -47,16 +45,46 @@ interface DaycareMapProps {
   userLocation: { lat: number; lng: number };
   selectedDaycare: Daycare | null;
   pinnedDaycare: Daycare | null;
+  routePolyline?: string | null;
   onDaycareClick: (daycare: Daycare) => void;
   radiusMiles: number;
+}
+
+// Decode Google Maps encoded polyline string into lat/lng pairs
+function decodePolyline(encoded: string): [number, number][] {
+  const points: [number, number][] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+
+  while (index < encoded.length) {
+    let shift = 0;
+    let result = 0;
+    let byte: number;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lng += result & 1 ? ~(result >> 1) : result >> 1;
+
+    points.push([lat / 1e5, lng / 1e5]);
+  }
+  return points;
 }
 
 // =============================================================================
 // Constants
 // =============================================================================
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const LRouting = (L as any).Routing;
 
 const MILES_TO_METERS = 1609.34;
 
@@ -90,9 +118,13 @@ const selectedIcon = L.icon({
 });
 
 const userIcon = L.divIcon({
-  html: `<div style="background-color: #0d9488; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
+  html: `<div style="position:relative; width:32px; height:32px;">
+    <div style="position:absolute; inset:0; background-color: rgba(13,148,136,0.2); border-radius:50%; animation: pulse-ring 2s ease-out infinite;"></div>
+    <div style="position:absolute; top:4px; left:4px; background-color: #0d9488; width:24px; height:24px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.4);"></div>
+  </div>
+  <style>@keyframes pulse-ring { 0% { transform:scale(1); opacity:1; } 100% { transform:scale(2.2); opacity:0; } }</style>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
   className: "user-location-marker",
 });
 
@@ -136,57 +168,6 @@ const formatWorkplaceType = (type: string): string => {
 // =============================================================================
 // Sub-Components
 // =============================================================================
-
-interface RoutingControlProps {
-  userLocation: { lat: number; lng: number };
-  pinnedDaycare: Daycare | null;
-}
-
-function RoutingControl({ userLocation, pinnedDaycare }: RoutingControlProps) {
-  const map = useMap();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const routingControlRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (!map || !LRouting) return;
-
-    if (routingControlRef.current) {
-      map.removeControl(routingControlRef.current);
-      routingControlRef.current = null;
-    }
-
-    if (pinnedDaycare) {
-      const control = LRouting.control({
-        waypoints: [
-          L.latLng(userLocation.lat, userLocation.lng),
-          L.latLng(pinnedDaycare.lat, pinnedDaycare.lng),
-        ],
-        routeWhileDragging: false,
-        addWaypoints: false,
-        fitSelectedRoutes: false,
-        showAlternatives: false,
-        lineOptions: {
-          styles: [{ color: "#0d9488", weight: 5, opacity: 0.7 }],
-          extendToWaypoints: true,
-          missingRouteTolerance: 0,
-        },
-        createMarker: () => null,
-      });
-
-      control.addTo(map);
-      routingControlRef.current = control;
-    }
-
-    return () => {
-      if (routingControlRef.current) {
-        map.removeControl(routingControlRef.current);
-        routingControlRef.current = null;
-      }
-    };
-  }, [map, pinnedDaycare, userLocation]);
-
-  return null;
-}
 
 interface MapControllerProps {
   pinnedDaycare: Daycare | null;
@@ -356,6 +337,7 @@ export function DaycareMap({
   employerCompanies = [],
   userLocation,
   pinnedDaycare,
+  routePolyline,
   onDaycareClick,
   radiusMiles,
 }: DaycareMapProps) {
@@ -371,7 +353,14 @@ export function DaycareMap({
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} />
-      <RoutingControl userLocation={userLocation} pinnedDaycare={pinnedDaycare} />
+
+      {/* Route polyline from Google Directions */}
+      {routePolyline && (
+        <Polyline
+          positions={decodePolyline(routePolyline)}
+          pathOptions={{ color: "#0d9488", weight: 5, opacity: 0.7 }}
+        />
+      )}
 
       {/* Search radius circle */}
       <Circle

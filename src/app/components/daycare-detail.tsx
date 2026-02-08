@@ -17,6 +17,8 @@ import {
   XCircle,
   Loader2,
   ExternalLink,
+  Car,
+  Footprints,
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 import { NewsSearch } from "./news-search";
@@ -45,8 +47,14 @@ interface Report {
   narrativeTruncated?: boolean;
 }
 
+interface TravelInfo {
+  duration: string;
+  distance: string;
+}
+
 interface DaycareDetailProps {
   daycare: Daycare;
+  userLocation?: { lat: number; lng: number };
   onClose: () => void;
   onConcierge?: () => void;
 }
@@ -289,18 +297,40 @@ function CleanRecordBadge() {
 // Main Component
 // =============================================================================
 
-export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailProps) {
+export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: DaycareDetailProps) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportsError, setReportsError] = useState<string | null>(null);
   const [expandedReports, setExpandedReports] = useState<Set<number>>(new Set());
   const [showAllReports, setShowAllReports] = useState(false);
+  const [travelDriving, setTravelDriving] = useState<TravelInfo | null>(null);
+  const [travelWalking, setTravelWalking] = useState<TravelInfo | null>(null);
+  const [travelLoading, setTravelLoading] = useState(false);
 
   useEffect(() => {
     if (daycare.facilityNumber && daycare.totalComplaints > 0) {
       fetchReports();
     }
   }, [daycare.facilityNumber]);
+
+  useEffect(() => {
+    if (!userLocation || !daycare.lat || !daycare.lng) return;
+    setTravelLoading(true);
+    setTravelDriving(null);
+    setTravelWalking(null);
+    fetch(
+      `${API_URL}/api/distance?originLat=${userLocation.lat}&originLng=${userLocation.lng}&destLat=${daycare.lat}&destLng=${daycare.lng}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setTravelDriving(data.driving);
+          setTravelWalking(data.walking);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setTravelLoading(false));
+  }, [daycare.lat, daycare.lng, userLocation?.lat, userLocation?.lng]);
 
   const fetchReports = async () => {
     if (!daycare.facilityNumber) return;
@@ -370,12 +400,34 @@ export function DaycareDetail({ daycare, onClose, onConcierge }: DaycareDetailPr
           <InfoCard icon={Users} label="Capacity" value={`${daycare.capacity} children`} />
         </div>
 
-        {/* Distance */}
+        {/* Distance & Travel Time */}
         <div className="bg-teal-50 rounded-xl p-4 mb-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-2">
             <span className="text-teal-700">Distance from your location</span>
             <span className="font-bold text-teal-700">{daycare.distance} miles</span>
           </div>
+          {travelLoading && (
+            <div className="flex items-center gap-2 text-sm text-teal-600">
+              <Loader2 className="size-4 animate-spin" />
+              <span>Calculating travel time...</span>
+            </div>
+          )}
+          {!travelLoading && (travelDriving || travelWalking) && (
+            <div className="flex gap-4 mt-1">
+              {travelDriving && (
+                <div className="flex items-center gap-2 text-sm text-teal-700">
+                  <Car className="size-4" aria-hidden="true" />
+                  <span className="font-medium">{travelDriving.duration}</span>
+                </div>
+              )}
+              {travelWalking && (
+                <div className="flex items-center gap-2 text-sm text-teal-700">
+                  <Footprints className="size-4" aria-hidden="true" />
+                  <span className="font-medium">{travelWalking.duration}</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Facility Information */}

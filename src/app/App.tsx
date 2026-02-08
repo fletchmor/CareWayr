@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/components/landing-page";
@@ -9,8 +9,7 @@ import { AboutPage } from "@/app/components/about-page";
 import { ConciergePage } from "@/app/components/concierge-page";
 import { EmployerBenefits } from "@/app/components/employer-benefits";
 
-// Default location: 447 McLeod Street, Livermore, CA 94550
-const USER_LOCATION = { lat: 37.68058, lng: -121.76437 };
+const LIVERMORE_DEFAULT = { lat: 37.68058, lng: -121.76437 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits";
@@ -51,6 +50,12 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Derive user location from care needs, fallback to Livermore
+  const userLocation = careNeeds?.location
+    ? { lat: careNeeds.location.lat, lng: careNeeds.location.lng }
+    : LIVERMORE_DEFAULT;
+  const locationLabel = careNeeds?.location?.label ?? "Livermore, CA";
+
   // Fetch daycares when search view is shown or filters change
   useEffect(() => {
     if (currentView !== "search") return;
@@ -60,7 +65,7 @@ export default function App() {
       setError(null);
       try {
         const response = await fetch(
-          `${API_URL}/api/daycares?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=${filters.maxDistance}&limit=5000`
+          `${API_URL}/api/daycares?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}&limit=5000`
         );
         if (!response.ok) {
           throw new Error("Failed to fetch daycares");
@@ -75,18 +80,17 @@ export default function App() {
     };
 
     fetchDaycares();
-  }, [currentView, filters.maxDistance]);
+  }, [currentView, filters.maxDistance, userLocation.lat, userLocation.lng]);
 
-  // Fetch workplaces when search view is shown (with retry logic)
+  // Fetch workplaces when search view is shown or location changes
   useEffect(() => {
     if (currentView !== "search") return;
-    if (workplaces.length > 0) return; // Don't refetch if we already have data
 
     const fetchWorkplaces = async (retries = 3) => {
       for (let attempt = 1; attempt <= retries; attempt++) {
         try {
           const response = await fetch(
-            `${API_URL}/api/workplaces?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=15`
+            `${API_URL}/api/workplaces?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=15`
           );
           if (!response.ok) {
             throw new Error("Failed to fetch workplaces");
@@ -106,17 +110,16 @@ export default function App() {
     };
 
     fetchWorkplaces();
-  }, [currentView, workplaces.length]);
+  }, [currentView, userLocation.lat, userLocation.lng]);
 
-  // Fetch employer benefits when search view is shown
+  // Fetch employer benefits when search view is shown or location changes
   useEffect(() => {
     if (currentView !== "search") return;
-    if (employerBenefits.length > 0) return;
 
     const fetchEmployerBenefits = async () => {
       try {
         const response = await fetch(
-          `${API_URL}/api/companies/childcare-benefits?lat=${USER_LOCATION.lat}&lng=${USER_LOCATION.lng}&radius=50`
+          `${API_URL}/api/companies/childcare-benefits?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=50`
         );
         if (!response.ok) return;
         const data = await response.json();
@@ -129,7 +132,7 @@ export default function App() {
     };
 
     fetchEmployerBenefits();
-  }, [currentView, employerBenefits.length]);
+  }, [currentView, userLocation.lat, userLocation.lng]);
 
   // Scroll to pinned daycare in the list when clicking a map marker
   useEffect(() => {
@@ -140,6 +143,37 @@ export default function App() {
       }
     }
   }, [pinnedDaycare]);
+
+  // Fetch travel time and route for pinned daycare
+  const [pinnedTravel, setPinnedTravel] = useState<{ driving?: string; walking?: string } | null>(null);
+  const [pinnedTravelLoading, setPinnedTravelLoading] = useState(false);
+  const [routePolyline, setRoutePolyline] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pinnedDaycare) {
+      setPinnedTravel(null);
+      setRoutePolyline(null);
+      return;
+    }
+    setPinnedTravelLoading(true);
+    setPinnedTravel(null);
+    setRoutePolyline(null);
+    fetch(
+      `${API_URL}/api/distance?originLat=${userLocation.lat}&originLng=${userLocation.lng}&destLat=${pinnedDaycare.lat}&destLng=${pinnedDaycare.lng}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setPinnedTravel({
+            driving: data.driving?.duration,
+            walking: data.walking?.duration,
+          });
+          setRoutePolyline(data.routePolyline || null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setPinnedTravelLoading(false));
+  }, [pinnedDaycare?.id, userLocation.lat, userLocation.lng]);
 
   // Filter daycares by search query and type (client-side filtering)
   const filteredDaycares = daycares.filter(daycare => {
@@ -229,9 +263,9 @@ export default function App() {
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="mb-6 flex items-center gap-2 text-sm text-gray-600">
             <MapPin className="size-4" />
-            <span>Showing employers within 50 miles of Livermore, CA</span>
+            <span>Showing employers within 50 miles of {locationLabel}</span>
           </div>
-          <EmployerBenefits lat={USER_LOCATION.lat} lng={USER_LOCATION.lng} radius={50} />
+          <EmployerBenefits lat={userLocation.lat} lng={userLocation.lng} radius={50} />
         </div>
       </div>
     );
@@ -435,7 +469,7 @@ export default function App() {
                 <span className="font-semibold text-gray-900">{filteredDaycares.length}</span> daycare centers
               </p>
               <p className="text-xs text-gray-500">
-                Near Livermore, CA
+                Near {locationLabel}
               </p>
             </div>
           </div>
@@ -521,6 +555,7 @@ export default function App() {
           {selectedDaycare ? (
             <DaycareDetail
               daycare={selectedDaycare}
+              userLocation={userLocation}
               onClose={() => {
                 setSelectedDaycare(null);
               }}
@@ -532,9 +567,10 @@ export default function App() {
                 daycares={showDaycarePins ? mapDaycares : []}
                 workplaces={showWorkplacePins ? workplaces : []}
                 employerCompanies={showEmployerBenefitsPins ? employerBenefits : []}
-                userLocation={USER_LOCATION}
+                userLocation={userLocation}
                 selectedDaycare={selectedDaycare}
                 pinnedDaycare={pinnedDaycare}
+                routePolyline={routePolyline}
                 onDaycareClick={(daycare) => {
                   setPinnedDaycare(daycare);
                 }}
@@ -592,6 +628,28 @@ export default function App() {
                       <p className="text-sm text-teal-600 font-medium mt-1">{pinnedDaycare.distance} mi away</p>
                     </div>
                   </div>
+                  {pinnedTravelLoading && (
+                    <div className="flex items-center gap-2 mt-2 text-xs text-gray-400">
+                      <Loader2 className="size-3 animate-spin" />
+                      <span>Calculating travel time...</span>
+                    </div>
+                  )}
+                  {!pinnedTravelLoading && pinnedTravel && (
+                    <div className="flex gap-4 mt-2 pt-2 border-t border-gray-100">
+                      {pinnedTravel.driving && (
+                        <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                          <Car className="size-4 text-teal-600" />
+                          <span className="font-medium">{pinnedTravel.driving}</span>
+                        </div>
+                      )}
+                      {pinnedTravel.walking && (
+                        <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                          <Footprints className="size-4 text-teal-600" />
+                          <span className="font-medium">{pinnedTravel.walking}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <button
                     onClick={() => setSelectedDaycare(pinnedDaycare)}
                     className="w-full mt-3 bg-teal-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-teal-700 transition-colors text-sm"
@@ -610,6 +668,7 @@ export default function App() {
         <div className="md:hidden fixed inset-0 z-50 bg-white">
           <DaycareDetail
             daycare={selectedDaycare}
+            userLocation={userLocation}
             onClose={() => {
               setSelectedDaycare(null);
             }}
