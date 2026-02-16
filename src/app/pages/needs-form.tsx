@@ -177,7 +177,7 @@ function ChildRow({ child, index, canRemove, onAgeChange, onRemove }: ChildRowPr
       <select
         value={child.age}
         onChange={(e) => onAgeChange(child.id, e.target.value)}
-        className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
         aria-label={`Age for child ${index + 1}`}
       >
         <option value="">Select age</option>
@@ -214,7 +214,7 @@ function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
       onClick={onToggle}
       className={`p-4 rounded-xl border-2 text-left transition-all ${
         isSelected
-          ? "border-blue-600 bg-blue-50"
+          ? "border-teal-600 bg-teal-50"
           : "border-gray-200 hover:border-gray-300 bg-white"
       }`}
       aria-pressed={isSelected}
@@ -222,13 +222,13 @@ function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
       <div className="flex items-start gap-3">
         <div
           className={`p-2 rounded-lg ${
-            isSelected ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"
+            isSelected ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-600"
           }`}
         >
           <option.icon className="size-5" aria-hidden="true" />
         </div>
         <div>
-          <p className={`font-medium ${isSelected ? "text-blue-900" : "text-gray-900"}`}>
+          <p className={`font-medium ${isSelected ? "text-teal-900" : "text-gray-900"}`}>
             {option.label}
           </p>
           <p className="text-sm text-gray-500">{option.description}</p>
@@ -251,7 +251,7 @@ function DayButton({ day, isSelected, onToggle }: DayButtonProps) {
       onClick={onToggle}
       className={`px-6 py-3 rounded-xl font-medium transition-all ${
         isSelected
-          ? "bg-blue-600 text-white"
+          ? "bg-teal-600 text-white"
           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
       }`}
       aria-pressed={isSelected}
@@ -273,11 +273,11 @@ function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      className="p-4 bg-blue-50 rounded-xl border border-blue-100"
+      className="p-4 bg-teal-50 rounded-xl border border-teal-100"
     >
       <div className="flex items-center gap-2 mb-3">
-        <Clock className="size-4 text-blue-600" aria-hidden="true" />
-        <span className="font-medium text-blue-900">{day.fullLabel}</span>
+        <Clock className="size-4 text-teal-600" aria-hidden="true" />
+        <span className="font-medium text-teal-900">{day.fullLabel}</span>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -286,7 +286,7 @@ function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
             type="time"
             value={schedule.startTime}
             onChange={(e) => onUpdate("startTime", e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
           />
         </div>
         <div>
@@ -295,7 +295,7 @@ function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
             type="time"
             value={schedule.endTime}
             onChange={(e) => onUpdate("endTime", e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
           />
         </div>
       </div>
@@ -316,7 +316,7 @@ function StartDateButton({ option, isSelected, onSelect }: StartDateButtonProps)
       onClick={onSelect}
       className={`px-4 py-3 rounded-xl font-medium transition-all ${
         isSelected
-          ? "bg-blue-600 text-white"
+          ? "bg-teal-600 text-white"
           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
       }`}
       aria-pressed={isSelected}
@@ -342,7 +342,7 @@ function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProp
       className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
     >
       <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-        <Icon className="size-5 text-blue-600" aria-hidden="true" />
+        <Icon className="size-5 text-teal-600" aria-hidden="true" />
         {title}
       </h2>
       {children}
@@ -535,7 +535,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                     }
                   }}
                   placeholder="e.g. San Diego, 90210, or 123 Main St"
-                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                 />
                 <button
                   type="button"
@@ -543,7 +543,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                     if (locationInput.trim()) geocodeAddress(locationInput.trim());
                   }}
                   disabled={locationLoading || !locationInput.trim()}
-                  className="px-5 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  className="px-5 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
                   {locationLoading ? (
                     <Loader2 className="size-5 animate-spin" />
@@ -557,7 +557,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                 type="button"
                 onClick={useCurrentLocation}
                 disabled={locationLoading}
-                className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors disabled:text-gray-400"
+                className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors disabled:text-gray-400"
               >
                 <Navigation className="size-4" />
                 Use my current location
@@ -598,7 +598,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                 <button
                   type="button"
                   onClick={addChild}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors"
+                  className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors"
                 >
                   <Plus className="size-5" aria-hidden="true" />
                   Add Another Child
@@ -700,7 +700,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                 disabled={!isFormValid}
                 className={`inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl font-semibold text-lg transition-all ${
                   isFormValid
-                    ? "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/25"
+                    ? "bg-teal-600 text-white hover:bg-teal-700 hover:shadow-lg hover:shadow-teal-600/25"
                     : "bg-gray-200 text-gray-500 cursor-not-allowed"
                 }`}
               >

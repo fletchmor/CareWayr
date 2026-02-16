@@ -2,11 +2,6 @@
 @import './tailwind.css';
 @import './theme.css';
 
-/* Hide the Leaflet Routing Machine directions panel */
-.leaflet-routing-container {
-  display: none;
-}
-
 /* Hide the Leaflet attribution */
 .leaflet-control-attribution {
   display: none;

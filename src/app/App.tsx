@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
-import { LandingPage } from "@/app/components/landing-page";
-import { NeedsForm, type CareNeeds } from "@/app/components/needs-form";
+import { LandingPage } from "@/app/pages/landing-page";
+import { NeedsForm, type CareNeeds } from "@/app/pages/needs-form";
 import { DaycareMap, type Workplace, type EmployerCompany } from "@/app/components/daycare-map";
-import { AboutPage } from "@/app/components/about-page";
-import { ConciergePage } from "@/app/components/concierge-page";
-import { EmployerBenefits } from "@/app/components/employer-benefits";
+import { AboutPage } from "@/app/pages/about-page";
+import { ConciergePage } from "@/app/pages/concierge-page";
+import { EmployerBenefits } from "@/app/pages/employer-benefits";
 
 const LIVERMORE_DEFAULT = { lat: 37.68058, lng: -121.76437 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
