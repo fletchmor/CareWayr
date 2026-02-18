@@ -309,7 +309,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [travelLoading, setTravelLoading] = useState(false);
 
   useEffect(() => {
-    if (daycare.facilityNumber && (daycare.totalInspections > 0 || daycare.totalComplaints > 0)) {
+    if (daycare.facilityNumber) {
       fetchReports();
     }
   }, [daycare.facilityNumber]);
@@ -488,7 +488,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
         </section>
 
         {/* Detailed Reports */}
-        {(daycare.totalInspections > 0 || daycare.totalComplaints > 0) && (
+        {daycare.facilityNumber && (
           <section className="bg-amber-50 rounded-xl p-5 mb-6">
             <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <FileText className="size-5 text-amber-600" aria-hidden="true" />
@@ -576,7 +576,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </section>
         )}
 
-        {daycare.totalComplaints === 0 && daycare.totalInspections === 0 && <CleanRecordBadge />}
+        {!daycare.facilityNumber && <CleanRecordBadge />}
 
         {/* News Monitoring */}
         <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />
