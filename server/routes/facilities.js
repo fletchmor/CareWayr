@@ -135,10 +135,9 @@ export default function facilityRoutes(app) {
 
       console.log(`Fetching reports for facility ${facilityNumber} from CCLD...`);
 
-      const reports = [];
       const maxReports = Math.min(parseInt(limit), 10);
 
-      for (let i = 0; i < maxReports; i++) {
+      const fetchReport = async (i) => {
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -150,29 +149,25 @@ export default function facilityRoutes(app) {
 
           clearTimeout(timeoutId);
 
-          if (!response.ok) {
-            break;
-          }
+          if (!response.ok) return null;
 
           const text = await response.text();
 
-          // Check if we've run out of reports
-          if (text.includes('Index out of range') || text.includes('"Message"')) {
-            break;
-          }
+          if (text.includes('Index out of range') || text.includes('"Message"')) return null;
 
           const parsed = parseReport(text);
-          if (parsed.type) {
-            reports.push({
-              index: i,
-              ...parsed,
-            });
-          }
+          return parsed.type ? { index: i, ...parsed } : null;
         } catch (fetchErr) {
           console.error(`Error fetching report ${i}:`, fetchErr.message);
-          break;
+          return null;
         }
-      }
+      };
+
+      const results = await Promise.all(
+        Array.from({ length: maxReports }, (_, i) => fetchReport(i))
+      );
+
+      const reports = results.filter(Boolean);
 
       // Cache the results
       reportsCache.set(cacheKey, {

@@ -160,24 +160,25 @@ interface ReportCardProps {
 function ReportCard({ report, isExpanded, onToggle }: ReportCardProps) {
   const outcomeStyle = getOutcomeStyle(report.outcome);
   const OutcomeIcon = outcomeStyle?.icon;
+  const isComplaint = report.type === "complaint";
 
   return (
-    <div className="bg-white rounded-lg border border-amber-200 overflow-hidden">
+    <div className={`bg-white rounded-lg border overflow-hidden ${isComplaint ? "border-red-300" : "border-gray-200"}`}>
       <button
         type="button"
         onClick={onToggle}
-        className="w-full p-3 flex items-center justify-between text-left hover:bg-amber-50/50 transition-colors"
+        className={`w-full p-3 flex items-center justify-between text-left transition-colors ${isComplaint ? "hover:bg-red-50/50" : "hover:bg-gray-50/50"}`}
         aria-expanded={isExpanded}
       >
         <div className="flex items-center gap-3">
-          {report.type === "complaint" ? (
-            <AlertTriangle className="size-4 text-amber-600 shrink-0" aria-hidden="true" />
+          {isComplaint ? (
+            <AlertTriangle className="size-4 text-red-500 shrink-0" aria-hidden="true" />
           ) : (
             <ClipboardCheck className="size-4 text-gray-600 shrink-0" aria-hidden="true" />
           )}
           <div>
-            <p className="font-medium text-gray-900 text-sm">
-              {report.type === "complaint" ? "Complaint Investigation" : "Facility Inspection"}
+            <p className={`font-medium text-sm ${isComplaint ? "text-red-700" : "text-gray-900"}`}>
+              {isComplaint ? "Complaint Investigation" : "Facility Inspection"}
             </p>
             <p className="text-xs text-gray-500">{formatDate(report.date)}</p>
           </div>
@@ -200,7 +201,7 @@ function ReportCard({ report, isExpanded, onToggle }: ReportCardProps) {
       </button>
 
       {isExpanded && (
-        <div className="px-3 pb-3 border-t border-amber-100">
+        <div className={`px-3 pb-3 border-t ${isComplaint ? "border-red-100" : "border-gray-100"}`}>
           {report.allegations.length > 0 && (
             <div className="mt-3">
               <p className="text-xs font-semibold text-gray-700 mb-1">Allegation:</p>
@@ -308,7 +309,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [travelLoading, setTravelLoading] = useState(false);
 
   useEffect(() => {
-    if (daycare.facilityNumber && daycare.totalComplaints > 0) {
+    if (daycare.facilityNumber && (daycare.totalInspections > 0 || daycare.totalComplaints > 0)) {
       fetchReports();
     }
   }, [daycare.facilityNumber]);
@@ -487,7 +488,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
         </section>
 
         {/* Detailed Reports */}
-        {daycare.totalComplaints > 0 && (
+        {(daycare.totalInspections > 0 || daycare.totalComplaints > 0) && (
           <section className="bg-amber-50 rounded-xl p-5 mb-6">
             <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <FileText className="size-5 text-amber-600" aria-hidden="true" />
@@ -575,7 +576,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </section>
         )}
 
-        {daycare.totalComplaints === 0 && <CleanRecordBadge />}
+        {daycare.totalComplaints === 0 && daycare.totalInspections === 0 && <CleanRecordBadge />}
 
         {/* News Monitoring */}
         <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />

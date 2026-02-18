@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import pool from './db.js';
@@ -27,7 +28,7 @@ placesRoutes(app, { GOOGLE_PLACES_API_KEY });
 workplaceRoutes(app);
 companyRoutes(app);
 facilityRoutes(app);
-newsRoutes(app);
+newsRoutes(app, { NEWSAPI_KEY: process.env.NEWSAPI_KEY });
 
 app.listen(port, () => {
   console.log(`CarefullyCare API running at http://localhost:${port}`);

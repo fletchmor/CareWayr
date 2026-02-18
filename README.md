@@ -26,29 +26,43 @@ The frontend runs on `http://localhost:5173` and the backend on `http://localhos
 ## Project Structure
 
 ```
-carefullycare-poc/
+carefullycare/
 ├── server/
-│   └── index.js                  # Backend API - all endpoints
+│   ├── index.js                     # Express entry (setup, middleware, mount routes)
+│   ├── db.js                        # PostgreSQL Pool creation
+│   ├── utils.js                     # Shared helpers (calculateDistance)
+│   └── routes/
+│       ├── health.js                # GET /api/health
+│       ├── daycares.js              # GET /api/daycares, GET /api/daycares/:id, POST hours
+│       ├── geocode.js               # GET /api/geocode
+│       ├── distance.js              # GET /api/distance
+│       ├── places.js                # GET /api/places/find, /api/places/details
+│       ├── workplaces.js            # GET /api/workplaces (Overpass API)
+│       ├── companies.js             # GET /api/companies/childcare-benefits
+│       ├── facilities.js            # GET /api/facilities/:facilityNumber/reports
+│       └── news.js                  # GET /api/news/search
 ├── src/app/
-│   ├── App.tsx                   # Main app - routing, state, filters
+│   ├── App.tsx                      # Main app - routing, state, filters
+│   ├── pages/
+│   │   ├── landing-page.tsx         # Home page
+│   │   ├── needs-form.tsx           # Initial preferences form
+│   │   ├── about-page.tsx           # About page
+│   │   ├── concierge-page.tsx       # Concierge service page
+│   │   ├── coming-soon.tsx          # Coming soon page (www domain)
+│   │   └── employer-benefits.tsx    # Employer childcare benefits page
 │   └── components/
-│       ├── about-page.tsx        # About page
-│       ├── concierge-page.tsx    # Concierge service page
-│       ├── daycare-card.tsx      # Individual daycare card in list
-│       ├── daycare-detail.tsx    # Detail view when you click a daycare
-│       ├── daycare-map.tsx       # Map component with markers
-│       ├── employer-benefits.tsx # Employer childcare benefits page
-│       ├── landing-page.tsx      # Home page
-│       ├── needs-form.tsx        # Initial preferences form
-│       └── news-search.tsx       # News monitoring component
+│       ├── daycare-card.tsx         # Individual daycare card in list
+│       ├── daycare-detail.tsx       # Detail view when you click a daycare
+│       ├── daycare-map.tsx          # Map component with markers
+│       └── news-search.tsx          # News monitoring component
 ├── scripts/
-│   ├── fetch-hours.js            # Fetch hours from Google Places API
-│   └── fetch-hours-livermore.js  # Fetch hours for Livermore area
+│   ├── fetch-hours.js               # Fetch hours from Google Places API
+│   └── fetch-hours-livermore.js     # Fetch hours for Livermore area
 ├── database/
-│   ├── setup.sql                 # Local PostgreSQL setup
-│   └── supabase-setup.sql        # Supabase setup
+│   ├── setup.sql                    # Local PostgreSQL setup
+│   └── supabase-setup.sql           # Supabase setup
 └── public/
-    └── logo.png                  # App logo
+    └── logo.png                     # App logo
 ```
 
 ## Environment Variables
@@ -82,9 +96,9 @@ VITE_API_URL=http://localhost:3001
 | Card layout | `src/app/components/daycare-card.tsx` | |
 | Detail page | `src/app/components/daycare-detail.tsx` | |
 | Map markers | `src/app/components/daycare-map.tsx` | |
-| Landing page | `src/app/components/landing-page.tsx` | |
-| API endpoints | `server/index.js` | |
-| Employer benefits | `server/index.js` | `COMPANIES_WITH_CHILDCARE_BENEFITS` array |
+| Landing page | `src/app/pages/landing-page.tsx` | |
+| API endpoints | `server/routes/` | Individual route files |
+| Employer benefits | `server/routes/companies.js` | `COMPANIES_WITH_CHILDCARE_BENEFITS` array |
 
 ## Editing Labels
 
@@ -128,17 +142,6 @@ node scripts/fetch-hours.js 100
 # Fetch hours for Livermore area specifically
 node scripts/fetch-hours-livermore.js
 ```
-
-## Tailwind Colors
-
-Colors use Tailwind CSS classes:
-- `bg-teal-600` = background color
-- `text-pink-700` = text color
-- `border-gray-200` = border color
-
-Scale: 50 (lightest) → 950 (darkest)
-
-Available: `slate`, `gray`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`
 
 ## Troubleshooting
 

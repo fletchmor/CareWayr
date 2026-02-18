@@ -3,7 +3,6 @@ const newsCache = new Map();
 const NEWS_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
 // NewsAPI configuration
-const NEWSAPI_KEY = '56bdd4e85cf043f69d95e300f6455d56';
 const NEWSAPI_URL = 'https://newsapi.org/v2/everything';
 
 // Negative news keywords for filtering
@@ -32,22 +31,22 @@ const CA_LOCATIONS = [
 ];
 
 // Terms that indicate article is NOT about a specific daycare incident (exclude these)
+// Keep only terms that are unambiguously unrelated to incidents
 const EXCLUDE_TERMS = [
-  // Business/finance
-  'stock', 'shares', 'investor', 'earnings', 'quarterly', 'market',
-  // Politics
-  'election', 'campaign', 'senate', 'congress', 'republican', 'democrat', 'biden', 'trump', 'governor',
-  // Policy/funding (not specific incidents)
-  'funding', 'budget', 'subsidy', 'subsidies', 'legislation', 'bill passes', 'proposed bill',
-  'tax credit', 'government program', 'federal program', 'state program', 'policy',
-  'affordable childcare', 'childcare crisis', 'childcare shortage', 'workforce',
-  // Entertainment/sports
-  'sports', 'game', 'season', 'playoff', 'championship',
-  'movie', 'film', 'album', 'concert', 'celebrity', 'netflix', 'streaming',
+  // Business/finance jargon
+  'stock', 'shares', 'investor', 'earnings', 'quarterly',
+  // Pure politics (can't overlap with incident reporting)
+  'election', 'campaign', 'senate', 'congress', 'republican', 'democrat', 'biden', 'trump',
+  // Policy debates (clearly not specific incidents)
+  'subsidies', 'legislation', 'bill passes', 'proposed bill', 'tax credit',
+  'affordable childcare', 'childcare crisis', 'childcare shortage',
+  // Entertainment
+  'movie', 'album', 'concert', 'celebrity', 'netflix', 'streaming',
+  'sports', 'playoff', 'championship',
   // Food
   'recipe', 'restaurant', 'dining',
-  // General parenting articles (not incidents)
-  'tips for parents', 'how to choose', 'what to look for', 'parenting advice'
+  // General parenting advice (not incidents)
+  'tips for parents', 'how to choose', 'what to look for', 'parenting advice',
 ];
 
 // Helper to normalize title for deduplication
@@ -74,10 +73,14 @@ function areTitlesSimilar(title1, title2) {
   return overlapRatio >= 0.8;
 }
 
-export default function newsRoutes(app) {
+export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
   app.get('/api/news/search', async (req, res) => {
     try {
       const { query, daycare } = req.query;
+
+      if (!NEWSAPI_KEY) {
+        return res.status(500).json({ error: 'News search is not configured' });
+      }
 
       if (!query && !daycare) {
         return res.status(400).json({ error: 'query or daycare name is required' });
@@ -95,7 +98,8 @@ export default function newsRoutes(app) {
 
       console.log(`Searching NewsAPI for: "${searchTerm}"`);
 
-      const searchQuery = `"${searchTerm}"`;
+      const negativeQuery = NEGATIVE_KEYWORDS.join(' OR ');
+      const searchQuery = `"${searchTerm}" AND (${negativeQuery})`;
       const searchLower = searchTerm.toLowerCase();
 
       const url = new URL(NEWSAPI_URL);
