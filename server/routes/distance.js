@@ -1,35 +1,67 @@
-export default function distanceRoutes(app, { GOOGLE_PLACES_API_KEY }) {
+import redis from '../redis.js'
+
+// OSRM expects coordinates as lng,lat (note: reversed from our lat,lng convention)
+function osrmCoord(lat, lng) {
+  return `${lng},${lat}`;
+}
+
+function formatDuration(seconds) {
+  const mins = Math.round(seconds / 60);
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.floor(mins / 60);
+  const remaining = mins % 60;
+  return remaining > 0 ? `${hours} hr ${remaining} min` : `${hours} hr`;
+}
+
+function formatDistance(meters) {
+  const miles = meters / 1609.34;
+  return `${miles.toFixed(1)} mi`;
+}
+
+export default function distanceRoutes(app) {
   app.get('/api/distance', async (req, res) => {
     try {
       const { originLat, originLng, destLat, destLng } = req.query;
       if (!originLat || !originLng || !destLat || !destLng) {
         return res.status(400).json({ error: 'originLat, originLng, destLat, destLng are required' });
       }
-      if (!GOOGLE_PLACES_API_KEY) {
-        return res.status(500).json({ error: 'Google API key not configured' });
+
+      const cacheKey = `${originLat}-${originLng}-${destLat}-${destLng}`;
+      const checkCache = await redis.get(cacheKey);
+      if (checkCache) {
+        console.log('Cache Hit');
+        return res.json(checkCache);
       }
 
-      const origin = `${originLat},${originLng}`;
-      const dest = `${destLat},${destLng}`;
+      const coords = `${osrmCoord(originLat, originLng)};${osrmCoord(destLat, destLng)}`;
 
-      // Use Directions API for driving (gives route polyline + duration in one call)
-      // Use Distance Matrix for walking (no polyline needed)
-      const [dirRes, walkRes] = await Promise.all([
-        fetch(`https://maps.googleapis.com/maps/api/directions/json?origin=${origin}&destination=${dest}&mode=driving&key=${GOOGLE_PLACES_API_KEY}`),
-        fetch(`https://maps.googleapis.com/maps/api/distancematrix/json?origins=${origin}&destinations=${dest}&mode=walking&key=${GOOGLE_PLACES_API_KEY}`),
+      // router.project-osrm.org for driving (polyline needed)
+      // routing.openstreetmap.de for walking (no polyline needed)
+      const [driveRes, walkRes] = await Promise.all([
+        fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=polyline`),
+        fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coords}?overview=false`),
       ]);
 
-      const [dirData, walkData] = await Promise.all([dirRes.json(), walkRes.json()]);
+      const [driveData, walkData] = await Promise.all([driveRes.json(), walkRes.json()]);
 
-      const route = dirData.routes?.[0];
-      const leg = route?.legs?.[0];
-      const walk = walkData.rows?.[0]?.elements?.[0];
+      const driveRoute = driveData.routes?.[0];
+      const walkRoute = walkData.routes?.[0];
 
-      res.json({
-        driving: leg ? { duration: leg.duration.text, distance: leg.distance.text } : null,
-        walking: walk?.status === 'OK' ? { duration: walk.duration.text, distance: walk.distance.text } : null,
-        routePolyline: route?.overview_polyline?.points || null,
-      });
+      const result = {
+        driving: driveRoute ? {
+          duration: formatDuration(driveRoute.duration),
+          distance: formatDistance(driveRoute.distance),
+        } : null,
+        walking: walkRoute ? {
+          duration: formatDuration(walkRoute.duration),
+          distance: formatDistance(walkRoute.distance),
+        } : null,
+        routePolyline: driveRoute?.geometry || null,
+      };
+
+      await redis.set(cacheKey, result, { ex: 86400 });
+
+      res.json(result);
     } catch (err) {
       console.error('Distance error:', err);
       res.status(500).json({ error: err.message });

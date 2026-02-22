@@ -19,6 +19,7 @@ import {
   ExternalLink,
   Car,
   Footprints,
+  Clock,
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 import { NewsSearch } from "./news-search";
@@ -307,6 +308,8 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [travelDriving, setTravelDriving] = useState<TravelInfo | null>(null);
   const [travelWalking, setTravelWalking] = useState<TravelInfo | null>(null);
   const [travelLoading, setTravelLoading] = useState(false);
+  const [hours, setHours] = useState<string | null>(daycare.hours || null);
+  const [hoursLoading, setHoursLoading] = useState(false);
 
   useEffect(() => {
     if (daycare.facilityNumber) {
@@ -332,6 +335,16 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
       .catch(() => {})
       .finally(() => setTravelLoading(false));
   }, [daycare.lat, daycare.lng, userLocation?.lat, userLocation?.lng]);
+
+  useEffect(() => {
+    if (daycare.hours || !daycare.id) return;
+    setHoursLoading(true);
+    fetch(`${API_URL}/api/daycares/${daycare.id}/hours`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (data?.hours) setHours(data.hours); })
+      .catch(() => {})
+      .finally(() => setHoursLoading(false));
+  }, [daycare.id, daycare.hours]);
 
   const fetchReports = async () => {
     if (!daycare.facilityNumber) return;
@@ -448,6 +461,28 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
               label="First Licensed"
               value={formatDate(daycare.firstLicensedDate)}
             />
+            {(hours || hoursLoading) && (
+              <div className="flex items-start gap-3 p-3 bg-white rounded-lg">
+                <div className="p-2 rounded-lg bg-white">
+                  <Clock className="size-4 text-teal-600" aria-hidden="true" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-500 mb-1">Hours</p>
+                  {hoursLoading ? (
+                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                      <Loader2 className="size-3 animate-spin" />
+                      <span>Loading hours...</span>
+                    </div>
+                  ) : (
+                    <div className="text-sm text-gray-900 space-y-0.5">
+                      {hours!.split("\n").map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

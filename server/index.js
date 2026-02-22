@@ -21,9 +21,9 @@ app.use(express.json());
 
 // Mount route modules
 healthRoutes(app, { pool });
-daycareRoutes(app, { pool });
-geocodeRoutes(app, { GOOGLE_PLACES_API_KEY });
-distanceRoutes(app, { GOOGLE_PLACES_API_KEY });
+daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY });
+geocodeRoutes(app);
+distanceRoutes(app);
 placesRoutes(app, { GOOGLE_PLACES_API_KEY });
 workplaceRoutes(app);
 companyRoutes(app);
