@@ -2,7 +2,3 @@
 @import './tailwind.css';
 @import './theme.css';
 
-/* Hide the Leaflet attribution */
-.leaflet-control-attribution {
-  display: none;
-}

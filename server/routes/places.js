@@ -52,13 +52,13 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
     try {
       const { place_id } = req.query;
 
-      if (place_id) {
+      if (!place_id) {
         return res.status(400).json({ error: "place_id required" });
       }
 
       const cacheKey = place_id
       const checkCache = await redis.get(cacheKey)
-      if (!checkCache) {
+      if (checkCache) {
         console.log("Cache Hit")
         return res.json(checkCache)
       }

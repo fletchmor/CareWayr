@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap, Circle, Polyline } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, Circle, Polyline, AttributionControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Daycare } from "./daycare-card";
@@ -90,7 +90,7 @@ const MILES_TO_METERS = 1609.34;
 
 const TILE_LAYER_URL = "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
 const TILE_LAYER_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a> | Routing by <a href="https://project-osrm.org/">OSRM</a> | Geocoding by <a href="https://nominatim.org/">Nominatim</a>';
 
 // =============================================================================
 // Map Icons
@@ -349,7 +349,9 @@ export function DaycareMap({
       zoom={11}
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom={true}
+      attributionControl={false}
     >
+      <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} />
