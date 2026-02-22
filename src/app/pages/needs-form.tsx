@@ -16,6 +16,7 @@ import {
   Loader2,
   CheckCircle2,
   Search,
+  ShieldCheck,
   LucideIcon,
 } from "lucide-react";
 
@@ -509,7 +510,11 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Tell Us About Your Care Needs
             </h1>
-            <p className="text-xl text-gray-600">Help us find the perfect match for your family</p>
+            <p className="text-xl text-gray-600 mb-6">Help us find the perfect match for your family</p>
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-teal-50 border border-teal-100 rounded-full text-sm text-teal-700">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              <span>Your answers are used only to filter results — nothing you enter is saved or stored.</span>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-10">
