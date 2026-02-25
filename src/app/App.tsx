@@ -478,13 +478,13 @@ export default function App() {
 
           {/* Comparison Mode Bar */}
           {comparedDaycares.length > 0 && (
-            <div className="px-4 py-3 bg-blue-50 border-b border-blue-100 shrink-0">
+            <div className="px-4 py-3 bg-teal-50 border-b border-teal-100 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="bg-blue-600 text-white text-sm font-medium px-2 py-1 rounded-full">
+                  <span className="bg-teal-600 text-white text-sm font-medium px-2 py-1 rounded-full">
                     {comparedDaycares.length}/3
                   </span>
-                  <span className="text-sm text-blue-800 font-medium">
+                  <span className="text-sm text-teal-800 font-medium">
                     {comparedDaycares.length === 1 ? "1 daycare" : `${comparedDaycares.length} daycares`} selected
                   </span>
                 </div>
@@ -492,21 +492,21 @@ export default function App() {
                   {comparedDaycares.length >= 2 && (
                     <button
                       onClick={() => setShowCompare(true)}
-                      className="text-sm bg-blue-600 text-white font-medium px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-colors"
+                      className="text-sm bg-teal-600 text-white font-medium px-3 py-1.5 rounded-lg hover:bg-teal-700 transition-colors"
                     >
                       Compare
                     </button>
                   )}
                   <button
                     onClick={() => setComparedDaycares([])}
-                    className="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                    className="text-sm text-teal-600 hover:text-teal-800 font-medium flex items-center gap-1"
                   >
                     <X className="size-4" />
                     Clear
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-blue-600 mt-1">
+              <p className="text-xs text-teal-600 mt-1">
                 {comparedDaycares.length < 2
                   ? "Select one more to compare"
                   : "Only selected daycares are shown on the map"}

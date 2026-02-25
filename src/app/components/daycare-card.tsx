@@ -80,7 +80,7 @@ const getFacilityTypeStyle = (type: string): string => {
 
 /** Returns card border/shadow styles based on state */
 const getCardStyles = (isCompared: boolean, isSelected: boolean, isPinned: boolean): string => {
-  if (isCompared) return "border-blue-600 shadow-lg ring-2 ring-blue-100";
+  if (isCompared) return "border-teal-600 shadow-lg ring-2 ring-teal-100";
   if (isSelected) return "border-teal-600 shadow-lg ring-2 ring-teal-100";
   if (isPinned) return "border-teal-400 shadow-md";
   return "border-gray-100 hover:border-gray-200 hover:shadow-md";
@@ -100,8 +100,8 @@ function CompareButton({ isCompared, canCompare, onClick }: CompareButtonProps) 
   const isDisabled = !canCompare && !isCompared;
 
   const getButtonStyle = () => {
-    if (isCompared) return "bg-blue-600 border-blue-600 text-white";
-    if (canCompare) return "border-gray-300 hover:border-blue-400 text-transparent";
+    if (isCompared) return "bg-teal-600 border-teal-600 text-white";
+    if (canCompare) return "border-gray-300 hover:border-teal-400 text-transparent";
     return "border-gray-200 bg-gray-50 cursor-not-allowed text-transparent";
   };
 
