@@ -5,6 +5,7 @@ import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
 import { NeedsForm, type CareNeeds } from "@/app/pages/needs-form";
 import { DaycareMap, type Workplace, type EmployerCompany } from "@/app/components/daycare-map";
+import { DaycareCompare } from "@/app/components/daycare-compare";
 import { AboutPage } from "@/app/pages/about-page";
 import { ConciergePage } from "@/app/pages/concierge-page";
 import { EmployerBenefits } from "@/app/pages/employer-benefits";
@@ -39,6 +40,7 @@ export default function App() {
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
   const [showDaycarePins, setShowDaycarePins] = useState(true);
   const [showWorkplacePins, setShowWorkplacePins] = useState(true);
   const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(true);
@@ -486,16 +488,28 @@ export default function App() {
                     {comparedDaycares.length === 1 ? "1 daycare" : `${comparedDaycares.length} daycares`} selected
                   </span>
                 </div>
-                <button
-                  onClick={() => setComparedDaycares([])}
-                  className="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
-                >
-                  <X className="size-4" />
-                  Clear
-                </button>
+                <div className="flex items-center gap-2">
+                  {comparedDaycares.length >= 2 && (
+                    <button
+                      onClick={() => setShowCompare(true)}
+                      className="text-sm bg-blue-600 text-white font-medium px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                      Compare
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setComparedDaycares([])}
+                    className="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                  >
+                    <X className="size-4" />
+                    Clear
+                  </button>
+                </div>
               </div>
               <p className="text-xs text-blue-600 mt-1">
-                Only selected daycares are shown on the map
+                {comparedDaycares.length < 2
+                  ? "Select one more to compare"
+                  : "Only selected daycares are shown on the map"}
               </p>
             </div>
           )}
@@ -675,6 +689,18 @@ export default function App() {
             onConcierge={() => setCurrentView("concierge")}
           />
         </div>
+      )}
+
+      {/* Compare Modal */}
+      {showCompare && comparedDaycares.length >= 2 && (
+        <DaycareCompare
+          daycares={comparedDaycares}
+          onClose={() => setShowCompare(false)}
+          onViewDetail={(daycare) => {
+            setSelectedDaycare(daycare);
+            setPinnedDaycare(daycare);
+          }}
+        />
       )}
     </div>
   );
