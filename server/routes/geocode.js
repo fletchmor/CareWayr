@@ -47,25 +47,33 @@ export default function geocodeRoutes(app) {
         lng = parseFloat(data.lon);
         formattedAddress = data.display_name;
       } else {
-        // Forward geocoding
-        const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(address)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
-        const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+        // Forward geocoding — try the query as-is, then retry with ", California" appended
+        const searchNominatim = async (query) => {
+          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
+          const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+          if (!response.ok) return [];
+          return response.json();
+        };
 
-        if (!response.ok) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California city, address, or zip code.' });
+        let results = await searchNominatim(address);
+        let result = results.find((r) => r.address?.state === 'California');
+
+        // If no CA result, retry with ", California" appended (helps bare street addresses)
+        if (!result) {
+          const alreadyHasState = /\b(california|ca)\b/i.test(address);
+          if (!alreadyHasState) {
+            const retryResults = await searchNominatim(`${address}, California`);
+            result = retryResults.find((r) => r.address?.state === 'California');
+          }
         }
-
-        const results = await response.json();
-
-        if (!results.length) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California city, address, or zip code.' });
-        }
-
-        // Pick the first result that is actually in California
-        const result = results.find((r) => r.address?.state === 'California');
 
         if (!result) {
-          return res.status(400).json({ error: 'This location is outside California. We currently only support California locations.' });
+          const noResultsAtAll = results.length === 0;
+          return res.status(noResultsAtAll ? 404 : 400).json({
+            error: noResultsAtAll
+              ? 'Location not found. Try including a city or zip code (e.g. "447 McLeod St, Livermore").'
+              : 'This location is outside California. We currently only support California locations.',
+          });
         }
 
         // Reject if result is just the state itself (too vague)
