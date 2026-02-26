@@ -30,6 +30,17 @@ const CA_LOCATIONS = [
   'santa clara', 'sunnyvale', 'palo alto', 'mountain view', 'redwood city'
 ];
 
+// Minnesota locations for filtering
+const MN_LOCATIONS = [
+  'minnesota', 'minneapolis', 'saint paul', 'st. paul', 'st paul',
+  'duluth', 'rochester', 'bloomington', 'plymouth', 'brooklyn park',
+  'maple grove', 'twin cities', 'eden prairie', 'coon rapids', 'burnsville',
+  'eagan', 'blaine', 'lakeville', 'woodbury', 'apple valley'
+];
+
+// Combined state locations
+const ALL_STATE_LOCATIONS = [...CA_LOCATIONS, ...MN_LOCATIONS];
+
 // Terms that indicate article is NOT about a specific daycare incident (exclude these)
 // Keep only terms that are unambiguously unrelated to incidents
 const EXCLUDE_TERMS = [
@@ -148,14 +159,14 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
 
           const childcareTermsFound = CHILDCARE_TERMS.filter(term => contentLower.includes(term));
           const hasChildcareTerm = childcareTermsFound.length > 0;
-          const hasCaliforniaLocation = CA_LOCATIONS.some(loc => contentLower.includes(loc));
+          const hasCaliforniaLocation = ALL_STATE_LOCATIONS.some(loc => contentLower.includes(loc));
           const hasExcludeTerm = EXCLUDE_TERMS.some(term => contentLower.includes(term));
           const keywordsFound = NEGATIVE_KEYWORDS.filter(kw => contentLower.includes(kw));
 
           // Calculate relevance score
           let relevanceScore = keywordsFound.length;
           relevanceScore += childcareTermsFound.length * 2;
-          if (hasCaliforniaLocation) {
+          if (hasCaliforniaLocation) { // reused for all supported states
             relevanceScore += 5;
           }
           if (titleLower.includes('daycare') || titleLower.includes('childcare') || titleLower.includes('preschool')) {

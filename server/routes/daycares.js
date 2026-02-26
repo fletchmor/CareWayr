@@ -1,13 +1,17 @@
 export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
+  // Resolve DB schema from state abbreviation
+  const schemaFor = (state) => (state === 'MN' ? 'mn' : 'ca');
+
   // Search daycares by location
   app.get('/api/daycares', async (req, res) => {
     try {
-      const { lat, lng, radius = 10, limit = 5000 } = req.query;
+      const { lat, lng, radius = 10, limit = 5000, state = 'CA' } = req.query;
 
       if (!lat || !lng) {
         return res.status(400).json({ error: 'lat and lng are required' });
       }
 
+      const schema = schemaFor(state);
       const radiusMeters = parseFloat(radius) * 1609.34; // miles to meters
 
       const query = `
@@ -35,9 +39,10 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
             ) / 1609.34 AS distance
-          FROM ca.care_centers
+          FROM ${schema}.care_centers
           WHERE facility_status = 'LICENSED'
             AND geom IS NOT NULL
+            ${schema === 'mn' ? "AND facility_type IN ('Child Care Center', 'Certified Child Care Center')" : ''}
             AND ST_DWithin(
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
@@ -76,6 +81,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           distance: Math.round(row.distance * 100) / 100,
           lat: parseFloat(row.lat),
           lng: parseFloat(row.lng),
+          stateCode: state === 'MN' ? 'MN' : 'CA',
         };
       });
 
@@ -90,6 +96,8 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
   app.get('/api/daycares/:id', async (req, res) => {
     try {
       const { id } = req.params;
+      const { state = 'CA' } = req.query;
+      const schema = schemaFor(state);
 
       const query = `
         SELECT
@@ -115,7 +123,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           facility_hours as hours,
           lat,
           long as lng
-        FROM ca.care_centers
+        FROM ${schema}.care_centers
         WHERE objectid = $1
       `;
 
@@ -146,6 +154,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         county: row.county,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
+        stateCode: state === 'MN' ? 'MN' : 'CA',
       });
     } catch (err) {
       console.error('Error fetching daycare:', err);
@@ -157,9 +166,12 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
   app.get('/api/daycares/:id/hours', async (req, res) => {
     try {
       const { id } = req.params;
+      const { state = 'CA' } = req.query;
+      const schema = schemaFor(state);
+      const stateAbbr = state === 'MN' ? 'MN' : 'CA';
 
       const dbResult = await pool.query(
-        'SELECT facility_name, facility_city, facility_hours, place_id FROM ca.care_centers WHERE objectid = $1',
+        `SELECT facility_name, facility_city, facility_hours, place_id FROM ${schema}.care_centers WHERE objectid = $1`,
         [parseInt(id)]
       );
 
@@ -181,7 +193,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       // Get or fetch place_id (place_id caching is ToS-compliant)
       let placeId = row.place_id;
       if (!placeId) {
-        const searchQuery = encodeURIComponent(`${row.facility_name} ${row.facility_city} CA`);
+        const searchQuery = encodeURIComponent(`${row.facility_name} ${row.facility_city} ${stateAbbr}`);
         const findRes = await fetch(
           `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${searchQuery}&inputtype=textquery&fields=place_id&key=${GOOGLE_PLACES_API_KEY}`
         );
@@ -193,7 +205,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
         placeId = findData.candidates[0].place_id;
         await pool.query(
-          'UPDATE ca.care_centers SET place_id = $1 WHERE objectid = $2',
+          `UPDATE ${schema}.care_centers SET place_id = $1 WHERE objectid = $2`,
           [placeId, parseInt(id)]
         );
       }
@@ -209,7 +221,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
       if (hours) {
         await pool.query(
-          'UPDATE ca.care_centers SET facility_hours = $1 WHERE objectid = $2',
+          `UPDATE ${schema}.care_centers SET facility_hours = $1 WHERE objectid = $2`,
           [hours, parseInt(id)]
         );
       }
@@ -225,14 +237,15 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
   app.post('/api/daycares/:id/hours', async (req, res) => {
     try {
       const { id } = req.params;
-      const { hours } = req.body;
+      const { hours, state = 'CA' } = req.body;
+      const schema = schemaFor(state);
 
       if (!hours) {
         return res.status(400).json({ error: 'hours are required' });
       }
 
       const result = await pool.query(
-        'UPDATE ca.care_centers SET facility_hours = $1 WHERE objectid = $2',
+        `UPDATE ${schema}.care_centers SET facility_hours = $1 WHERE objectid = $2`,
         [hours, parseInt(id)]
       );
 

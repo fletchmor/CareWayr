@@ -3,6 +3,9 @@ import redis from '../redis.js'
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 const USER_AGENT = 'CarefullyCare/1.0 (carefullycare.com)';
 
+const SUPPORTED_STATES = ['California', 'Minnesota'];
+const STATE_ABBR = { California: 'CA', Minnesota: 'MN' };
+
 export default function geocodeRoutes(app) {
   app.get('/api/geocode', async (req, res) => {
     try {
@@ -18,7 +21,7 @@ export default function geocodeRoutes(app) {
         return res.json(checkCache);
       }
 
-      let lat, lng, formattedAddress;
+      let lat, lng, formattedAddress, stateAbbr;
 
       // Detect coordinate input (from "Use my current location" in needs-form)
       const coordMatch = address.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
@@ -30,24 +33,25 @@ export default function geocodeRoutes(app) {
         const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
 
         if (!response.ok) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California city, address, or zip code.' });
+          return res.status(404).json({ error: 'Location not found. Please enter a California or Minnesota city, address, or zip code.' });
         }
 
         const data = await response.json();
 
         if (data.error) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California city, address, or zip code.' });
+          return res.status(404).json({ error: 'Location not found. Please enter a California or Minnesota city, address, or zip code.' });
         }
 
-        if (data.address?.state !== 'California') {
-          return res.status(400).json({ error: 'This location is outside California. We currently only support California locations.' });
+        if (!SUPPORTED_STATES.includes(data.address?.state)) {
+          return res.status(400).json({ error: 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.' });
         }
 
         lat = parseFloat(data.lat);
         lng = parseFloat(data.lon);
         formattedAddress = data.display_name;
+        stateAbbr = STATE_ABBR[data.address.state];
       } else {
-        // Forward geocoding — try the query as-is, then retry with ", California" appended
+        // Forward geocoding — try the query as-is, then retry with state names appended
         const searchNominatim = async (query) => {
           const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
           const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
@@ -56,14 +60,19 @@ export default function geocodeRoutes(app) {
         };
 
         let results = await searchNominatim(address);
-        let result = results.find((r) => r.address?.state === 'California');
+        let result = results.find((r) => SUPPORTED_STATES.includes(r.address?.state));
 
-        // If no CA result, retry with ", California" appended (helps bare street addresses)
+        // If no supported-state result, retry with state names appended
         if (!result) {
-          const alreadyHasState = /\b(california|ca)\b/i.test(address);
+          const alreadyHasState = /\b(california|ca|minnesota|mn)\b/i.test(address);
           if (!alreadyHasState) {
-            const retryResults = await searchNominatim(`${address}, California`);
-            result = retryResults.find((r) => r.address?.state === 'California');
+            const caResults = await searchNominatim(`${address}, California`);
+            result = caResults.find((r) => r.address?.state === 'California');
+
+            if (!result) {
+              const mnResults = await searchNominatim(`${address}, Minnesota`);
+              result = mnResults.find((r) => r.address?.state === 'Minnesota');
+            }
           }
         }
 
@@ -72,21 +81,22 @@ export default function geocodeRoutes(app) {
           return res.status(noResultsAtAll ? 404 : 400).json({
             error: noResultsAtAll
               ? 'Location not found. Try including a city or zip code (e.g. "447 McLeod St, Livermore").'
-              : 'This location is outside California. We currently only support California locations.',
+              : 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.',
           });
         }
 
         // Reject if result is just the state itself (too vague)
         if (result.addresstype === 'state') {
-          return res.status(404).json({ error: 'Location not found. Please enter a specific California city, address, or zip code.' });
+          return res.status(404).json({ error: 'Location not found. Please enter a specific city, address, or zip code in California or Minnesota.' });
         }
 
         lat = parseFloat(result.lat);
         lng = parseFloat(result.lon);
         formattedAddress = result.display_name;
+        stateAbbr = STATE_ABBR[result.address?.state] || result.address?.state;
       }
 
-      const cacheResult = { lat, lng, formattedAddress };
+      const cacheResult = { lat, lng, formattedAddress, state: stateAbbr };
       await redis.set(cacheKey, cacheResult, { ex: 2592000 });
 
       res.json(cacheResult);

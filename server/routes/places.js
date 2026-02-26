@@ -4,7 +4,7 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
   // Find a place and get its place_id
   app.get('/api/places/find', async (req, res) => {
     try {
-      const { name, city } = req.query;
+      const { name, city, state = 'CA' } = req.query;
 
       if (!name || !city) {
         return res.status(400).json({ error: 'name and city are required' });
@@ -14,14 +14,14 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
         return res.status(500).json({ error: 'Google Places API key not configured' });
       }
 
-      const cacheKey = `${name}-${city}`
+      const cacheKey = `${name}-${city}-${state}`
       const checkCache = await redis.get(cacheKey)
       if (checkCache) {
         console.log("Cache Hit")
         return res.json(checkCache)
       }
 
-      const searchQuery = encodeURIComponent(`${name} ${city} CA`);
+      const searchQuery = encodeURIComponent(`${name} ${city} ${state}`);
       const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${searchQuery}&inputtype=textquery&fields=place_id,name,formatted_address&key=${GOOGLE_PLACES_API_KEY}`;
 
       const response = await fetch(url);

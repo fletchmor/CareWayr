@@ -43,7 +43,7 @@ export interface CareNeeds {
   startTime: string;
   endTime: string;
   startDate: string;
-  location?: { lat: number; lng: number; label: string };
+  location?: { lat: number; lng: number; label: string; state?: string };
 }
 
 interface NeedsFormProps {
@@ -363,7 +363,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
 
   // Location state
   const [locationInput, setLocationInput] = useState("");
-  const [resolvedLocation, setResolvedLocation] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  const [resolvedLocation, setResolvedLocation] = useState<{ lat: number; lng: number; label: string; state?: string } | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -415,7 +415,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
         throw new Error(data.error || "Location not found");
       }
       const data = await response.json();
-      setResolvedLocation({ lat: data.lat, lng: data.lng, label: data.formattedAddress });
+      setResolvedLocation({ lat: data.lat, lng: data.lng, label: data.formattedAddress, state: data.state });
     } catch (err) {
       setLocationError(err instanceof Error ? err.message : "Failed to find location");
       setResolvedLocation(null);
@@ -442,11 +442,11 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             setLocationInput(data.formattedAddress);
           } else {
             const data = await res.json().catch(() => ({}));
-            setLocationError(data.error || "Your location appears to be outside California. Please enter a California address manually.");
+            setLocationError(data.error || "Your location appears to be outside California and Minnesota. Please enter a California or Minnesota address manually.");
             setResolvedLocation(null);
           }
         } catch {
-          setLocationError("Unable to verify your location. Please enter a California address manually.");
+          setLocationError("Unable to verify your location. Please enter a California or Minnesota address manually.");
           setResolvedLocation(null);
         } finally {
           setLocationLoading(false);
@@ -539,7 +539,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                       if (locationInput.trim()) geocodeAddress(locationInput.trim());
                     }
                   }}
-                  placeholder="e.g. San Diego, 90210, or 123 Main St"
+                  placeholder="e.g. San Diego, 90210, or Minneapolis, MN"
                   className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                 />
                 <button

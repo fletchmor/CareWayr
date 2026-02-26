@@ -21,6 +21,7 @@ export interface Daycare {
   lastInspectionDate: string;
   totalInspections: number;
   totalComplaints: number;
+  stateCode?: string;
   image?: string;
   price?: number;
   ageRange?: string;

@@ -93,6 +93,43 @@ const formatDate = (dateString: string | null): string => {
   return dateString;
 };
 
+const DAY_ABBR: Record<string, string> = {
+  Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu",
+  Friday: "Fri", Saturday: "Sat", Sunday: "Sun",
+};
+
+const compressHours = (hoursString: string): string => {
+  const lines = hoursString.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length <= 1) return hoursString;
+
+  const parsed = lines.map((line) => {
+    const colonIdx = line.indexOf(":");
+    if (colonIdx === -1) return null;
+    return { day: line.slice(0, colonIdx).trim(), hours: line.slice(colonIdx + 1).trim() };
+  });
+
+  if (parsed.some((p) => p === null)) return hoursString;
+
+  const groups: { days: string[]; hours: string }[] = [];
+  for (const { day, hours } of parsed as { day: string; hours: string }[]) {
+    const last = groups[groups.length - 1];
+    if (last && last.hours === hours) {
+      last.days.push(day);
+    } else {
+      groups.push({ days: [day], hours });
+    }
+  }
+
+  return groups
+    .map((g) => {
+      const first = DAY_ABBR[g.days[0]] ?? g.days[0];
+      const last = DAY_ABBR[g.days[g.days.length - 1]] ?? g.days[g.days.length - 1];
+      const dayLabel = g.days.length === 1 ? first : `${first}–${last}`;
+      return `${dayLabel}: ${g.hours}`;
+    })
+    .join(", ");
+};
+
 const getOutcomeStyle = (outcome: Report["outcome"]) => {
   if (!outcome) return null;
   return OUTCOME_STYLES[outcome] || null;
@@ -339,12 +376,13 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   useEffect(() => {
     if (daycare.hours || !daycare.id) return;
     setHoursLoading(true);
-    fetch(`${API_URL}/api/daycares/${daycare.id}/hours`)
+    const stateParam = daycare.stateCode ? `?state=${daycare.stateCode}` : '';
+    fetch(`${API_URL}/api/daycares/${daycare.id}/hours${stateParam}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (data?.hours) setHours(data.hours); })
       .catch(() => {})
       .finally(() => setHoursLoading(false));
-  }, [daycare.id, daycare.hours]);
+  }, [daycare.id, daycare.hours, daycare.stateCode]);
 
   const fetchReports = async () => {
     if (!daycare.facilityNumber) return;
@@ -474,11 +512,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
                       <span>Loading hours...</span>
                     </div>
                   ) : (
-                    <div className="text-sm text-gray-900 space-y-0.5">
-                      {hours!.split("\n").map((line, i) => (
-                        <p key={i}>{line}</p>
-                      ))}
-                    </div>
+                    <p className="text-sm text-gray-900">{compressHours(hours!)}</p>
                   )}
                 </div>
               </div>
@@ -522,8 +556,8 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </div>
         </section>
 
-        {/* Detailed Reports */}
-        {daycare.facilityNumber && (
+        {/* Detailed Reports — CA only (MN has no public inspection API) */}
+        {daycare.facilityNumber && daycare.stateCode !== 'MN' && (
           <section className="bg-amber-50 rounded-xl p-5 mb-6">
             <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <FileText className="size-5 text-amber-600" aria-hidden="true" />
@@ -611,7 +645,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </section>
         )}
 
-        {!daycare.facilityNumber && <CleanRecordBadge />}
+        {!daycare.facilityNumber && daycare.stateCode !== 'MN' && <CleanRecordBadge />}
 
         {/* News Monitoring */}
         <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />

@@ -57,6 +57,7 @@ export default function App() {
     ? { lat: careNeeds.location.lat, lng: careNeeds.location.lng }
     : LIVERMORE_DEFAULT;
   const locationLabel = careNeeds?.location?.label ?? "Livermore, CA";
+  const locationState = careNeeds?.location?.state ?? "CA";
 
   // Fetch daycares when search view is shown or filters change
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function App() {
       setError(null);
       try {
         const response = await fetch(
-          `${API_URL}/api/daycares?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}&limit=5000`
+          `${API_URL}/api/daycares?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}&limit=5000&state=${locationState}`
         );
         if (!response.ok) {
           throw new Error("Failed to fetch daycares");
