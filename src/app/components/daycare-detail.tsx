@@ -641,6 +641,9 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
             <Heart className="size-4" aria-hidden="true" />
             Let CareWayr Help You
           </button>
+          <p className="text-xs text-gray-400 text-center mt-3 leading-relaxed">
+            CareWayr is a supplemental resource, not a replacement for your own due diligence. Please verify information independently.
+          </p>
         </div>
       </footer>
     </div>

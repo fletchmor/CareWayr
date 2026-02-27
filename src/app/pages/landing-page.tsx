@@ -511,7 +511,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             <FooterLinkGroup title="Company" links={FOOTER_LINKS.company} />
             <FooterLinkGroup title="Support" links={FOOTER_LINKS.support} />
           </div>
-          <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
+          <div className="border-t border-gray-800 pt-8 text-center text-gray-400 space-y-2">
+            <p className="text-xs text-gray-500 max-w-2xl mx-auto">
+              CareWayr is intended as a supplemental resource to help families explore childcare options. It is not a replacement for a parent's own due diligence.
+            </p>
             <p>&copy; {new Date().getFullYear()} CareWayr. All rights reserved.</p>
           </div>
         </div>
