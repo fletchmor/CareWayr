@@ -1,4 +1,5 @@
 import { MapPin, ChevronRight, Map, Check } from "lucide-react";
+import { compressHours } from "../utils/hours";
 
 // =============================================================================
 // Types
@@ -226,7 +227,7 @@ export function DaycareCard({
             {daycare.hours && (
               <>
                 <span className="text-gray-300" aria-hidden="true">|</span>
-                <span>{daycare.hours}</span>
+                <span>{compressHours(daycare.hours, ", ")}</span>
               </>
             )}
 
