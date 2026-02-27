@@ -669,7 +669,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
             className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
           >
             <Heart className="size-4" aria-hidden="true" />
-            Let Carefullycare Help You
+            Let CareWayr Help You
           </button>
         </div>
       </footer>

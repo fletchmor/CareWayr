@@ -348,7 +348,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             transition={{ duration: 0.5 }}
             className="text-xl sm:text-2xl text-gray-700 text-center leading-relaxed font-medium"
           >
-            Carefullycare.com was born of the idea that everyone should have access to childcare,
+            CareWayr.com was born of the idea that everyone should have access to childcare,
             no matter what your economic or employment status is, where you work or where you live.
           </motion.p>
         </div>
@@ -438,7 +438,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
           >
             <div className="prose prose-lg max-w-none text-gray-600">
               <p className="mb-6 leading-relaxed">
-                The idea for Carefullycare was originally conceived in 2014 after reading an
+                The idea for CareWayr was originally conceived in 2014 after reading an
                 article about a mom who, for just one day, decided to leave her daughter in a park
                 to play while she worked her shift at a fast food restaurant.
               </p>
@@ -453,7 +453,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
                 can certainly be overwhelming.
               </p>
               <p className="text-gray-900 font-medium text-xl leading-relaxed">
-                Carefullycare was born to provide a resource to carefully select full care services
+                CareWayr was born to provide a resource to carefully select full care services
                 for parents and children, especially those who have difficulty accessing services.
               </p>
             </div>
@@ -479,7 +479,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
               </h2>
               <p className="text-xl text-teal-100 mb-8 max-w-2xl mx-auto">
                 Join our community of users who have found their perfect daycare through
-                Carefullycare.
+                CareWayr.
               </p>
               <button
                 type="button"
@@ -514,7 +514,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             <FooterLinkGroup title="Support" links={FOOTER_LINKS.support} />
           </div>
           <div className="border-t border-gray-800 pt-8 text-center text-gray-400">
-            <p>&copy; {new Date().getFullYear()} Carefullycare. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} CareWayr. All rights reserved.</p>
           </div>
         </div>
       </footer>

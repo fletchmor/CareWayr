@@ -241,8 +241,8 @@ export default function App() {
               <span className="font-medium">Back</span>
             </button>
             <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="Carefullycare Logo" className="size-6" />
-              <span className="font-bold text-xl text-gray-900">Carefullycare</span>
+              <img src="/logo.png" alt="CareWayr Logo" className="size-6" />
+              <span className="font-bold text-xl text-gray-900">CareWayr</span>
             </div>
             <div className="w-20" />
           </div>
@@ -319,10 +319,10 @@ export default function App() {
             >
               <img
                 src="/logo.png"
-                alt="Carefullycare Logo"
+                alt="CareWayr Logo"
                 className="h-10 w-auto rounded-lg"
               />
-              <span className="text-xl font-semibold"><span className="text-teal-600">Care</span><span className="text-orange-500">fully</span><span className="text-teal-600">care</span></span>
+              <span className="text-xl font-semibold"><span className="text-teal-600">Care</span><span className="text-orange-500">Wayr</span></span>
             </button>
             <button
               onClick={() => setCurrentView("needs-form")}

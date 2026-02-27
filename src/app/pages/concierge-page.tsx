@@ -308,7 +308,7 @@ export function ConciergePage({ onBack, onGetStarted }: ConciergePageProps) {
       <footer className="bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center text-gray-400">
-            <p>&copy; {new Date().getFullYear()} Carefullycare. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} CareWayr. All rights reserved.</p>
           </div>
         </div>
       </footer>
