@@ -68,8 +68,7 @@ function Logo({ onClick }: { onClick: () => void }) {
       />
       <span className="text-xl font-semibold">
         <span className="text-teal-600">Care</span>
-        <span className="text-orange-500">fully</span>
-        <span className="text-teal-600">care</span>
+        <span className="text-orange-500">Wayr</span>
       </span>
     </button>
   );

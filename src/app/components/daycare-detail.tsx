@@ -98,6 +98,9 @@ const DAY_ABBR: Record<string, string> = {
   Friday: "Fri", Saturday: "Sat", Sunday: "Sun",
 };
 
+const normalizeHours = (s: string) =>
+  s.replace(/[\u2013\u2014\u2212]/g, "-").replace(/\s+/g, " ").trim();
+
 const compressHours = (hoursString: string): string => {
   const lines = hoursString.split("\n").map((l) => l.trim()).filter(Boolean);
   if (lines.length <= 1) return hoursString;
@@ -105,7 +108,7 @@ const compressHours = (hoursString: string): string => {
   const parsed = lines.map((line) => {
     const colonIdx = line.indexOf(":");
     if (colonIdx === -1) return null;
-    return { day: line.slice(0, colonIdx).trim(), hours: line.slice(colonIdx + 1).trim() };
+    return { day: line.slice(0, colonIdx).trim(), hours: normalizeHours(line.slice(colonIdx + 1)) };
   });
 
   if (parsed.some((p) => p === null)) return hoursString;
@@ -127,7 +130,7 @@ const compressHours = (hoursString: string): string => {
       const dayLabel = g.days.length === 1 ? first : `${first}–${last}`;
       return `${dayLabel}: ${g.hours}`;
     })
-    .join(", ");
+    .join("\n");
 };
 
 const getOutcomeStyle = (outcome: Report["outcome"]) => {
@@ -512,7 +515,11 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
                       <span>Loading hours...</span>
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-900">{compressHours(hours!)}</p>
+                    <div className="text-sm text-gray-900 space-y-0.5">
+                      {compressHours(hours!).split("\n").map((line) => (
+                        <p key={line}>{line}</p>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

@@ -156,8 +156,7 @@ function Logo() {
       <img src="/logo.png" alt="" className="h-10 w-auto rounded-lg" aria-hidden="true" />
       <span className="text-xl font-semibold">
         <span className="text-teal-600">Care</span>
-        <span className="text-orange-500">fully</span>
-        <span className="text-teal-600">care</span>
+        <span className="text-orange-500">Wayr</span>
       </span>
     </div>
   );

@@ -122,8 +122,7 @@ function Logo() {
       <img src="/logo.png" alt="" className="h-10 w-auto rounded-lg" aria-hidden="true" />
       <span className="text-xl font-semibold">
         <span className="text-teal-600">Care</span>
-        <span className="text-orange-500">fully</span>
-        <span className="text-teal-600">care</span>
+        <span className="text-orange-500">Wayr</span>
       </span>
     </div>
   );
@@ -503,8 +502,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
                 <img src="/logo.png" alt="" className="h-10 w-auto rounded-lg" aria-hidden="true" />
                 <span className="text-xl font-semibold">
                   <span className="text-teal-400">Care</span>
-                  <span className="text-orange-400">fully</span>
-                  <span className="text-teal-400">care</span>
+                  <span className="text-orange-400">Wayr</span>
                 </span>
               </div>
               <p className="text-gray-400">Helping families find quality childcare in California and Minnesota.</p>
