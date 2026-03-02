@@ -5,7 +5,6 @@ import {
   MapPin,
   Heart,
   ArrowRight,
-  Sparkles,
   Building2,
   LucideIcon,
 } from "lucide-react";
@@ -291,10 +290,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div {...ANIMATION_VARIANTS.fadeInUp} transition={{ duration: 0.6 }}>
-              <div className="inline-flex items-center gap-2 bg-teal-600 text-white-500 px-4 py-2 rounded-full text-sm font-medium mb-6">
-                <Sparkles className="size-4" aria-hidden="true" />
-                Trusted by families in CA &amp; MN
-              </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                 Find the Perfect <span className="text-teal-600">Childcare</span> for Your Little One
               </h1>

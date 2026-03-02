@@ -135,6 +135,9 @@
 
   html {
     font-size: var(--font-size);
+    font-family: 'Figtree', sans-serif;
+    scroll-behavior: smooth;
+    scroll-padding-top: 4rem;
   }
 
   h1 {

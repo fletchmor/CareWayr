@@ -43,7 +43,16 @@ export interface CareNeeds {
   startTime: string;
   endTime: string;
   startDate: string;
-  location?: { lat: number; lng: number; label: string; state?: string };
+  locations: Array<{ lat: number; lng: number; label: string; state?: string; name: string }>;
+}
+
+interface LocationEntry {
+  id: string;
+  name: string;
+  input: string;
+  resolved: { lat: number; lng: number; label: string; state?: string } | null;
+  loading: boolean;
+  error: string | null;
 }
 
 interface NeedsFormProps {
@@ -350,6 +359,107 @@ function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProp
   );
 }
 
+interface LocationRowProps {
+  entry: LocationEntry;
+  showName: boolean;
+  canRemove: boolean;
+  onNameChange: (id: string, name: string) => void;
+  onInputChange: (id: string, input: string) => void;
+  onSearch: (id: string, address: string) => void;
+  onUseCurrentLocation: (id: string) => void;
+  onRemove: (id: string) => void;
+}
+
+function LocationRow({
+  entry,
+  showName,
+  canRemove,
+  onNameChange,
+  onInputChange,
+  onSearch,
+  onUseCurrentLocation,
+  onRemove,
+}: LocationRowProps) {
+  return (
+    <div className="space-y-3">
+      {showName && (
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={entry.name}
+            onChange={(e) => onNameChange(entry.id, e.target.value)}
+            placeholder="Label (e.g. Home, Work)"
+            className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-medium"
+          />
+          {canRemove && (
+            <button
+              type="button"
+              onClick={() => onRemove(entry.id)}
+              className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+              aria-label={`Remove ${entry.name} location`}
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={entry.input}
+          onChange={(e) => onInputChange(entry.id, e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
+            }
+          }}
+          placeholder="e.g. San Diego, 90210, or Minneapolis, MN"
+          className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
+          }}
+          disabled={entry.loading || !entry.input.trim()}
+          className="px-5 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+        >
+          {entry.loading ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : (
+            <Search className="size-5" />
+          )}
+          Search
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => onUseCurrentLocation(entry.id)}
+        disabled={entry.loading}
+        className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors disabled:text-gray-400"
+      >
+        <Navigation className="size-4" />
+        Use my current location
+      </button>
+      {entry.resolved && (
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-3">
+          <CheckCircle2 className="size-5 text-green-600 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-green-800">Location set</p>
+            <p className="text-sm text-green-700">{entry.resolved.label}</p>
+          </div>
+        </div>
+      )}
+      {entry.error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
+          <p className="text-sm text-red-700">{entry.error}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // =============================================================================
 // Main Component
 // =============================================================================
@@ -360,11 +470,28 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   const [daySchedules, setDaySchedules] = useState<DaySchedule[]>([]);
   const [startDate, setStartDate] = useState("");
 
-  // Location state
-  const [locationInput, setLocationInput] = useState("");
-  const [resolvedLocation, setResolvedLocation] = useState<{ lat: number; lng: number; label: string; state?: string } | null>(null);
-  const [locationLoading, setLocationLoading] = useState(false);
-  const [locationError, setLocationError] = useState<string | null>(null);
+  // Location state — supports multiple named locations
+  const [locations, setLocations] = useState<LocationEntry[]>([
+    { id: "1", name: "Home", input: "", resolved: null, loading: false, error: null },
+  ]);
+
+  const updateLocation = (id: string, updates: Partial<LocationEntry>) => {
+    setLocations((prev) => prev.map((loc) => (loc.id === id ? { ...loc, ...updates } : loc)));
+  };
+
+  const addLocation = () => {
+    const names = ["Home", "Work", "Other"];
+    const usedNames = locations.map((l) => l.name);
+    const nextName = names.find((n) => !usedNames.includes(n)) ?? "Other";
+    setLocations((prev) => [
+      ...prev,
+      { id: Date.now().toString(), name: nextName, input: "", resolved: null, loading: false, error: null },
+    ]);
+  };
+
+  const removeLocation = (id: string) => {
+    setLocations((prev) => prev.filter((loc) => loc.id !== id));
+  };
 
   const addChild = () => {
     setChildren([...children, { id: Date.now().toString(), age: "" }]);
@@ -404,9 +531,8 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   const isDaySelected = (dayId: string) => daySchedules.some((s) => s.dayId === dayId);
   const getDaySchedule = (dayId: string) => daySchedules.find((s) => s.dayId === dayId);
 
-  const geocodeAddress = async (address: string) => {
-    setLocationLoading(true);
-    setLocationError(null);
+  const geocodeEntry = async (id: string, address: string) => {
+    updateLocation(id, { loading: true, error: null });
     try {
       const response = await fetch(`${API_URL}/api/geocode?address=${encodeURIComponent(address)}`);
       if (!response.ok) {
@@ -414,22 +540,25 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
         throw new Error(data.error || "Location not found");
       }
       const data = await response.json();
-      setResolvedLocation({ lat: data.lat, lng: data.lng, label: data.formattedAddress, state: data.state });
+      updateLocation(id, {
+        resolved: { lat: data.lat, lng: data.lng, label: data.formattedAddress, state: data.state },
+        loading: false,
+      });
     } catch (err) {
-      setLocationError(err instanceof Error ? err.message : "Failed to find location");
-      setResolvedLocation(null);
-    } finally {
-      setLocationLoading(false);
+      updateLocation(id, {
+        error: err instanceof Error ? err.message : "Failed to find location",
+        resolved: null,
+        loading: false,
+      });
     }
   };
 
-  const useCurrentLocation = () => {
+  const useCurrentLocationFor = (id: string) => {
     if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser");
+      updateLocation(id, { error: "Geolocation is not supported by your browser" });
       return;
     }
-    setLocationLoading(true);
-    setLocationError(null);
+    updateLocation(id, { loading: true, error: null });
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
@@ -437,23 +566,35 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
           const res = await fetch(`${API_URL}/api/geocode?address=${latitude},${longitude}`);
           if (res.ok) {
             const data = await res.json();
-            setResolvedLocation({ lat: data.lat, lng: data.lng, label: data.formattedAddress });
-            setLocationInput(data.formattedAddress);
+            updateLocation(id, {
+              resolved: { lat: data.lat, lng: data.lng, label: data.formattedAddress, state: data.state },
+              input: data.formattedAddress,
+              loading: false,
+            });
           } else {
             const data = await res.json().catch(() => ({}));
-            setLocationError(data.error || "Your location appears to be outside California and Minnesota. Please enter a California or Minnesota address manually.");
-            setResolvedLocation(null);
+            updateLocation(id, {
+              error: data.error || "Your location appears to be outside California and Minnesota. Please enter a California or Minnesota address manually.",
+              resolved: null,
+              loading: false,
+            });
           }
         } catch {
-          setLocationError("Unable to verify your location. Please enter a California or Minnesota address manually.");
-          setResolvedLocation(null);
-        } finally {
-          setLocationLoading(false);
+          updateLocation(id, {
+            error: "Unable to verify your location. Please enter a California or Minnesota address manually.",
+            resolved: null,
+            loading: false,
+          });
         }
       },
       (err) => {
-        setLocationLoading(false);
-        setLocationError(err.code === 1 ? "Location access denied. Please enter your address manually." : "Unable to get your location. Please enter your address manually.");
+        updateLocation(id, {
+          loading: false,
+          error:
+            err.code === 1
+              ? "Location access denied. Please enter your address manually."
+              : "Unable to get your location. Please enter your address manually.",
+        });
       },
       { timeout: 10000 }
     );
@@ -469,7 +610,15 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
       startTime: daySchedules[0]?.startTime || DEFAULT_SCHEDULE.startTime,
       endTime: daySchedules[0]?.endTime || DEFAULT_SCHEDULE.endTime,
       startDate,
-      location: resolvedLocation || undefined,
+      locations: locations
+        .filter((loc) => loc.resolved !== null)
+        .map((loc) => ({
+          lat: loc.resolved!.lat,
+          lng: loc.resolved!.lng,
+          label: loc.resolved!.label,
+          state: loc.resolved!.state,
+          name: loc.name,
+        })),
     });
   };
 
@@ -477,8 +626,8 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
     children.every((c) => c.age) &&
     careTypes.length > 0 &&
     daySchedules.length > 0 &&
-    startDate &&
-    resolvedLocation !== null;
+    startDate !== "" &&
+    locations.some((loc) => loc.resolved !== null);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
@@ -486,7 +635,9 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
       <header className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Logo />
+            <button type="button" onClick={onBack} className="hover:opacity-80 transition-opacity">
+              <Logo />
+            </button>
             <button
               type="button"
               onClick={onBack}
@@ -522,63 +673,32 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
               <p className="text-gray-600 mb-4">
                 Enter your city, address, or zip code so we can find daycares near you
               </p>
-              <div className="flex gap-2 mb-3">
-                <input
-                  type="text"
-                  value={locationInput}
-                  onChange={(e) => {
-                    setLocationInput(e.target.value);
-                    if (resolvedLocation) {
-                      setResolvedLocation(null);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (locationInput.trim()) geocodeAddress(locationInput.trim());
-                    }
-                  }}
-                  placeholder="e.g. San Diego, 90210, or Minneapolis, MN"
-                  className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                />
+              <div className="space-y-6">
+                {locations.map((entry, index) => (
+                  <div key={entry.id}>
+                    {index > 0 && <hr className="border-gray-200 mb-6" />}
+                    <LocationRow
+                      entry={entry}
+                      showName={locations.length > 1}
+                      canRemove={locations.length > 1}
+                      onNameChange={(id, name) => updateLocation(id, { name })}
+                      onInputChange={(id, input) => updateLocation(id, { input, resolved: null })}
+                      onSearch={geocodeEntry}
+                      onUseCurrentLocation={useCurrentLocationFor}
+                      onRemove={removeLocation}
+                    />
+                  </div>
+                ))}
+              </div>
+              {locations.length < 3 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (locationInput.trim()) geocodeAddress(locationInput.trim());
-                  }}
-                  disabled={locationLoading || !locationInput.trim()}
-                  className="px-5 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  onClick={addLocation}
+                  className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors mt-6"
                 >
-                  {locationLoading ? (
-                    <Loader2 className="size-5 animate-spin" />
-                  ) : (
-                    <Search className="size-5" />
-                  )}
-                  Search
+                  <Plus className="size-5" aria-hidden="true" />
+                  Add Another Location
                 </button>
-              </div>
-              <button
-                type="button"
-                onClick={useCurrentLocation}
-                disabled={locationLoading}
-                className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors disabled:text-gray-400"
-              >
-                <Navigation className="size-4" />
-                Use my current location
-              </button>
-              {resolvedLocation && (
-                <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-3">
-                  <CheckCircle2 className="size-5 text-green-600 mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-green-800">Location set</p>
-                    <p className="text-sm text-green-700">{resolvedLocation.label}</p>
-                  </div>
-                </div>
-              )}
-              {locationError && (
-                <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl">
-                  <p className="text-sm text-red-700">{locationError}</p>
-                </div>
               )}
             </FormSection>
 

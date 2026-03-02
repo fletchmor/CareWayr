@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints, CheckCheck } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
@@ -53,11 +53,19 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
 
   // Derive user location from care needs, fallback to Livermore
-  const userLocation = careNeeds?.location
-    ? { lat: careNeeds.location.lat, lng: careNeeds.location.lng }
+  const primaryLocation = careNeeds?.locations?.[0];
+  const userLocation = primaryLocation
+    ? { lat: primaryLocation.lat, lng: primaryLocation.lng }
     : LIVERMORE_DEFAULT;
-  const locationLabel = careNeeds?.location?.label ?? "Livermore, CA";
-  const locationState = careNeeds?.location?.state ?? "CA";
+  const locationLabel = !careNeeds?.locations?.length
+    ? "Livermore, CA"
+    : careNeeds.locations.length === 1
+      ? careNeeds.locations[0].label
+      : careNeeds.locations.map((l) => l.name).join(" & ");
+  const locationState = primaryLocation?.state ?? "CA";
+  const userLocations = careNeeds?.locations?.map((l) => ({ lat: l.lat, lng: l.lng, name: l.name }))
+    ?? [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, name: "Your Location" }];
+  const locationsKey = userLocations.map((l) => `${l.lat},${l.lng}`).join("|");
 
   // Fetch daycares when search view is shown or filters change
   useEffect(() => {
@@ -67,14 +75,25 @@ export default function App() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(
-          `${API_URL}/api/daycares?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}&limit=5000&state=${locationState}`
+        const locs = careNeeds?.locations?.length
+          ? careNeeds.locations
+          : [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, state: "CA" }];
+        const results = await Promise.all(
+          locs.map((loc) =>
+            fetch(
+              `${API_URL}/api/daycares?lat=${loc.lat}&lng=${loc.lng}&radius=${filters.maxDistance}&limit=5000&state=${loc.state ?? "CA"}`
+            ).then((r) => (r.ok ? r.json() : []))
+          )
         );
-        if (!response.ok) {
-          throw new Error("Failed to fetch daycares");
+        const merged = new Map<string, Daycare>();
+        for (const batch of results) {
+          for (const dc of batch) {
+            if (!merged.has(dc.id) || dc.distance < merged.get(dc.id)!.distance) {
+              merged.set(dc.id, dc);
+            }
+          }
         }
-        const data = await response.json();
-        setDaycares(data);
+        setDaycares([...merged.values()].sort((a, b) => a.distance - b.distance));
       } catch (err) {
         setError(err instanceof Error ? err.message : "An error occurred");
       } finally {
@@ -83,7 +102,8 @@ export default function App() {
     };
 
     fetchDaycares();
-  }, [currentView, filters.maxDistance, userLocation.lat, userLocation.lng]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentView, filters.maxDistance, locationsKey]);
 
   // Fetch workplaces when search view is shown or location changes
   useEffect(() => {
@@ -583,6 +603,7 @@ export default function App() {
                 workplaces={showWorkplacePins ? workplaces : []}
                 employerCompanies={showEmployerBenefitsPins ? employerBenefits : []}
                 userLocation={userLocation}
+                userLocations={userLocations}
                 selectedDaycare={selectedDaycare}
                 pinnedDaycare={pinnedDaycare}
                 routePolyline={routePolyline}
@@ -626,7 +647,7 @@ export default function App() {
                   }`}
                   title="Toggle employer childcare benefits"
                 >
-                  <Baby className="size-4" />
+                  <CheckCheck className="size-4" />
                   Employer Benefits
                 </button>
               </div>

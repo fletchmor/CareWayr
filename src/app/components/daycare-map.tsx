@@ -43,6 +43,7 @@ interface DaycareMapProps {
   workplaces?: Workplace[];
   employerCompanies?: EmployerCompany[];
   userLocation: { lat: number; lng: number };
+  userLocations?: Array<{ lat: number; lng: number; name: string }>;
   selectedDaycare: Daycare | null;
   pinnedDaycare: Daycare | null;
   routePolyline?: string | null;
@@ -96,59 +97,92 @@ const TILE_LAYER_ATTRIBUTION =
 // Map Icons
 // =============================================================================
 
-const defaultIcon = L.icon({
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
+// Builds an SVG map pin with any lucide-style icon inside the pin head
+const makePinHtml = (
+  bgColor: string,
+  borderColor: string,
+  innerPaths: string,
+  iconStroke: string,
+  iconFill = "none",
+  scale = 1
+) => {
+  const w = Math.round(30 * scale);
+  const h = Math.round(42 * scale);
+  return `<div style="width:${w}px;height:${h}px;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.32));">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 30 42">
+      <path d="M15,1 C7.3,1 1,7.3 1,15 C1,24 15,41 15,41 C15,41 29,24 29,15 C29,7.3 22.7,1 15,1 Z"
+        fill="${bgColor}" stroke="${borderColor}" stroke-width="2"/>
+      <svg x="3" y="3" width="24" height="24" viewBox="0 0 24 24"
+        fill="${iconFill}" stroke="${iconStroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        ${innerPaths}
+      </svg>
+    </svg>
+  </div>`;
+};
+
+const BABY_PATHS = `
+  <path d="M9 12h.01"/>
+  <path d="M15 12h.01"/>
+  <path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/>
+  <path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>
+`;
+
+const STAR_PATHS = `<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>`;
+
+const CHECK_PATHS = `<polyline points="20,6 9,17 4,12"/>`;
+
+const BUILDING_PATHS = `
+  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+  <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+`;
+
+const defaultIcon = L.divIcon({
+  html: makePinHtml("white", "#0d9488", BABY_PATHS, "#0d9488"),
+  iconSize: [30, 42],
+  iconAnchor: [15, 41],
+  popupAnchor: [0, -42],
+  className: "daycare-marker",
 });
 
-const selectedIcon = L.icon({
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-  iconSize: [30, 49],
-  iconAnchor: [15, 49],
-  popupAnchor: [1, -40],
-  shadowSize: [49, 49],
-  className: "selected-marker",
+const selectedIcon = L.divIcon({
+  html: makePinHtml("white", "#0d9488", BABY_PATHS, "#0d9488", "none", 1.3),
+  iconSize: [39, 55],
+  iconAnchor: [20, 54],
+  popupAnchor: [0, -55],
+  className: "daycare-marker daycare-marker--selected",
 });
 
 const userIcon = L.divIcon({
-  html: `<div style="position:relative; width:32px; height:32px;">
-    <div style="position:absolute; inset:0; background-color: rgba(13,148,136,0.2); border-radius:50%; animation: pulse-ring 2s ease-out infinite;"></div>
-    <div style="position:absolute; top:4px; left:4px; background-color: #0d9488; width:24px; height:24px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.4);"></div>
-  </div>
-  <style>@keyframes pulse-ring { 0% { transform:scale(1); opacity:1; } 100% { transform:scale(2.2); opacity:0; } }</style>`,
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
+  html: makePinHtml("#0d9488", "#065f46", STAR_PATHS, "white", "white", 1.4),
+  iconSize: [42, 59],
+  iconAnchor: [21, 58],
+  popupAnchor: [0, -59],
   className: "user-location-marker",
 });
 
 const workplaceIcon = L.divIcon({
-  html: `<div style="background-color: #7c3aed; width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.3); color: white; font-size: 14px; line-height: 28px; text-align: center;">🏢</div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-  popupAnchor: [0, -14],
+  html: makePinHtml("#7c3aed", "#5b21b6", BUILDING_PATHS, "white"),
+  iconSize: [30, 42],
+  iconAnchor: [15, 41],
+  popupAnchor: [0, -42],
   className: "workplace-marker",
 });
 
 const employerBenefitsIcon = L.divIcon({
-  html: `<div style="background-color: #059669; width: 32px; height: 32px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.4); color: white; font-size: 16px; line-height: 32px; text-align: center;">👶</div>`,
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
-  popupAnchor: [0, -16],
+  html: makePinHtml("#059669", "#047857", CHECK_PATHS, "white", "none", 1),
+  iconSize: [30, 42],
+  iconAnchor: [15, 41],
+  popupAnchor: [0, -42],
   className: "employer-benefits-marker",
 });
 
 const employerOnSiteIcon = L.divIcon({
-  html: `<div style="background-color: #d97706; width: 34px; height: 34px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.4); color: white; font-size: 18px; line-height: 34px; text-align: center;">⭐</div>`,
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
-  popupAnchor: [0, -17],
+  html: makePinHtml("#d97706", "#b45309", STAR_PATHS, "white", "white", 1.1),
+  iconSize: [33, 46],
+  iconAnchor: [17, 45],
+  popupAnchor: [0, -46],
   className: "employer-onsite-marker",
 });
 
@@ -336,12 +370,15 @@ export function DaycareMap({
   workplaces = [],
   employerCompanies = [],
   userLocation,
+  userLocations,
   pinnedDaycare,
   routePolyline,
   onDaycareClick,
   radiusMiles,
 }: DaycareMapProps) {
   const radiusMeters = radiusMiles * MILES_TO_METERS;
+  const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
+  const multipleLocations = resolvedLocations.length > 1;
 
   return (
     <MapContainer
@@ -364,24 +401,29 @@ export function DaycareMap({
         />
       )}
 
-      {/* Search radius circle */}
-      <Circle
-        center={[userLocation.lat, userLocation.lng]}
-        radius={radiusMeters}
-        pathOptions={{
-          color: "#0d9488",
-          fillColor: "#0d9488",
-          fillOpacity: 0.1,
-          weight: 2,
-        }}
-      />
+      {/* Search radius circles — one per location */}
+      {resolvedLocations.map((loc, i) => (
+        <Circle
+          key={i}
+          center={[loc.lat, loc.lng]}
+          radius={radiusMeters}
+          pathOptions={{
+            color: "#0d9488",
+            fillColor: "#0d9488",
+            fillOpacity: multipleLocations ? 0.07 : 0.1,
+            weight: 2,
+          }}
+        />
+      ))}
 
-      {/* User location marker */}
-      <Marker position={[userLocation.lat, userLocation.lng]} icon={userIcon}>
-        <Popup>
-          <div className="text-sm font-medium">Your Location</div>
-        </Popup>
-      </Marker>
+      {/* User location markers — one per location */}
+      {resolvedLocations.map((loc, i) => (
+        <Marker key={i} position={[loc.lat, loc.lng]} icon={userIcon}>
+          <Popup>
+            <div className="text-sm font-medium">{loc.name}</div>
+          </Popup>
+        </Marker>
+      ))}
 
       {/* Workplace markers */}
       {workplaces.map((workplace) => (
