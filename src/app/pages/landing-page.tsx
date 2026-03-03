@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import {
-  Search,
-  Clock,
   MapPin,
   Heart,
   ArrowRight,
   Building2,
+  SlidersHorizontal,
+  Calendar,
+  ShieldCheck,
+  Newspaper,
+  X,
   LucideIcon,
 } from "lucide-react";
 
@@ -17,6 +21,8 @@ interface LandingPageProps {
   onGetStarted: () => void;
   onAbout: () => void;
   onEmployerBenefits?: () => void;
+  onTrust?: () => void;
+  onConcierge?: () => void;
 }
 
 interface Feature {
@@ -24,6 +30,13 @@ interface Feature {
   title: string;
   description: string;
   action?: () => void;
+  actionLabel?: string;
+  color: {
+    iconBg: string;
+    iconText: string;
+    hoverBg: string;
+    actionText: string;
+  };
 }
 
 interface HowItWorksStep {
@@ -47,11 +60,12 @@ const ANIMATION_VARIANTS = {
   },
 };
 
+
 const HOW_IT_WORKS_STEPS: HowItWorksStep[] = [
   {
     step: "1",
     title: "Enter Your Location",
-    description: "Tell us where you live or work to find nearby options.",
+    description: "Search by home, workplace, or commute route — we'll show every licensed center nearby.",
   },
   {
     step: "2",
@@ -87,27 +101,55 @@ const FOOTER_LINKS = {
 // Utility Functions
 // =============================================================================
 
-const getFeatures = (onEmployerBenefits?: () => void): Feature[] => [
+const getFeatures = (
+  onLocate?: () => void,
+  onConcierge?: () => void,
+  onTrust?: () => void,
+  onEmployerBenefits?: () => void,
+): Feature[] => [
   {
     icon: MapPin,
-    title: "Neighborhood Focus",
-    description: "Discover quality childcare options that suit your life.",
+    title: "Locate!",
+    description: "Find licensed childcare centers near your home, your workplace, or anywhere along your commute.",
+    action: onLocate,
+    actionLabel: "See map legend",
+    color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-600", actionText: "text-teal-600 group-hover:text-teal-700" },
   },
   {
-    icon: Search,
-    title: "Smart Search",
-    description: "Find childcares by location, price, age group, and ratings with our intelligent filters.",
+    icon: SlidersHorizontal,
+    title: "Filter!",
+    description: "Search by age group, hours, price, public assistance acceptance, and inspection history.",
+    color: { iconBg: "bg-blue-100", iconText: "text-blue-600", hoverBg: "group-hover:bg-blue-600", actionText: "text-blue-600 group-hover:text-blue-700" },
   },
   {
-    icon: Clock,
-    title: "Real-Time Availability",
-    description: "See current openings and schedule tours directly through our platform.",
+    icon: Calendar,
+    title: "Schedule!",
+    description: "Request tours and connect directly with childcare centers — all from one place.",
+    action: onConcierge,
+    actionLabel: "Go to concierge",
+    color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-500", actionText: "text-orange-500 group-hover:text-orange-600" },
+  },
+  {
+    icon: ShieldCheck,
+    title: "Verify!",
+    description: "Access state inspection results, violation history, and licensing status for every center.",
+    color: { iconBg: "bg-green-100", iconText: "text-green-600", hoverBg: "group-hover:bg-green-600", actionText: "text-green-600 group-hover:text-green-700" },
+  },
+  {
+    icon: Newspaper,
+    title: "Trust!",
+    description: "Stay informed with publicly available news and incident reports — so you can choose with confidence.",
+    action: onTrust,
+    actionLabel: "Search news",
+    color: { iconBg: "bg-violet-100", iconText: "text-violet-600", hoverBg: "group-hover:bg-violet-600", actionText: "text-violet-600 group-hover:text-violet-700" },
   },
   {
     icon: Building2,
-    title: "Employer Benefits",
-    description: "Find companies near you that offer childcare benefits like on-site daycare, backup care, and subsidies.",
+    title: "Benefit!",
+    description: "See if your employer offers childcare benefits — on-site daycare, backup care, stipends, and more.",
     action: onEmployerBenefits,
+    actionLabel: "Search employer benefits",
+    color: { iconBg: "bg-purple-100", iconText: "text-purple-500", hoverBg: "group-hover:bg-purple-600", actionText: "text-purple-500 group-hover:text-purple-600" },
   },
 ];
 
@@ -160,7 +202,7 @@ interface FeatureCardProps {
 
 function FeatureCard({ feature, index }: FeatureCardProps) {
   const CardWrapper = feature.action ? "button" : "div";
-  const isEmployerBenefits = feature.title === "Employer Benefits";
+  const { iconBg, iconText, hoverBg } = feature.color;
 
   return (
     <motion.div
@@ -171,27 +213,21 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
     >
       <CardWrapper
         onClick={feature.action}
-        className={`bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-teal-100 transition-all group text-left w-full h-full ${
+        className={`bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all group text-left w-full h-full ${
           feature.action ? "cursor-pointer" : ""
         }`}
       >
-        <div
-          className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:bg-teal-600 transition-colors ${
-            isEmployerBenefits ? "bg-purple-100" : "bg-teal-100"
-          }`}
-        >
+        <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors ${iconBg} ${hoverBg}`}>
           <feature.icon
-            className={`size-6 group-hover:text-white transition-colors ${
-              isEmployerBenefits ? "text-purple-500" : "text-teal-600"
-            }`}
+            className={`size-6 group-hover:text-white transition-colors ${iconText}`}
             aria-hidden="true"
           />
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
         <p className="text-gray-600">{feature.description}</p>
-        {feature.action && (
-          <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-purple-600 group-hover:text-purple-700">
-            View Companies <ArrowRight className="size-4" aria-hidden="true" />
+        {feature.action && feature.actionLabel && (
+          <span className={`inline-flex items-center gap-1 mt-3 text-sm font-medium transition-colors ${feature.color.actionText}`}>
+            {feature.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
           </span>
         )}
       </CardWrapper>
@@ -253,14 +289,181 @@ function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
 }
 
 // =============================================================================
+// Locate Info Modal
+// =============================================================================
+
+// Renders one of the actual map pin SVGs used in the live map
+function PinSvg({
+  bgColor,
+  borderColor,
+  iconPaths,
+  iconStroke,
+  iconFill = "none",
+  scale = 1,
+}: {
+  bgColor: string;
+  borderColor: string;
+  iconPaths: string;
+  iconStroke: string;
+  iconFill?: string;
+  scale?: number;
+}) {
+  const w = Math.round(30 * scale);
+  const h = Math.round(42 * scale);
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox="0 0 30 42"
+      style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.25))", flexShrink: 0 }}
+    >
+      <path
+        d="M15,1 C7.3,1 1,7.3 1,15 C1,24 15,41 15,41 C15,41 29,24 29,15 C29,7.3 22.7,1 15,1 Z"
+        fill={bgColor}
+        stroke={borderColor}
+        strokeWidth="2"
+      />
+      <svg
+        x="3"
+        y="3"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill={iconFill}
+        stroke={iconStroke}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        dangerouslySetInnerHTML={{ __html: iconPaths }}
+      />
+    </svg>
+  );
+}
+
+const BABY_PATHS = `
+  <path d="M9 12h.01"/>
+  <path d="M15 12h.01"/>
+  <path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/>
+  <path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>
+`;
+const STAR_PATHS = `<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>`;
+const CHECK_PATHS = `<polyline points="20,6 9,17 4,12"/>`;
+const BUILDING_PATHS = `
+  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+  <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+`;
+
+const LEGEND_ITEMS = [
+  {
+    pin: <PinSvg bgColor="#0d9488" borderColor="#065f46" iconPaths={STAR_PATHS} iconStroke="white" iconFill="white" scale={1.1} />,
+    label: "Your Location",
+    desc: "The address, city, or workplace you searched from. You can search from multiple locations at once.",
+  },
+  {
+    pin: <PinSvg bgColor="white" borderColor="#0d9488" iconPaths={BABY_PATHS} iconStroke="#0d9488" />,
+    label: "Licensed Daycare Center",
+    desc: "State-licensed childcare facilities within your search radius. Click any pin to see details, hours, capacity, and inspection history.",
+  },
+  {
+    pin: <PinSvg bgColor="white" borderColor="#0d9488" iconPaths={BABY_PATHS} iconStroke="#0d9488" scale={1.3} />,
+    label: "Selected Center",
+    desc: "The center you've clicked on — shown larger to distinguish it while you review its details in the side panel.",
+  },
+  {
+    pin: <PinSvg bgColor="#7c3aed" borderColor="#5b21b6" iconPaths={BUILDING_PATHS} iconStroke="white" />,
+    label: "Nearby Workplace",
+    desc: "Offices and employers near your search area, sourced from OpenStreetMap. Useful when searching for childcare close to work.",
+  },
+  {
+    pin: <PinSvg bgColor="#059669" borderColor="#047857" iconPaths={CHECK_PATHS} iconStroke="white" />,
+    label: "Employer with Childcare Benefits",
+    desc: "Companies that offer childcare subsidies, backup care, dependent care FSA, or other family benefits.",
+  },
+  {
+    pin: <PinSvg bgColor="#d97706" borderColor="#b45309" iconPaths={STAR_PATHS} iconStroke="white" iconFill="white" scale={1.1} />,
+    label: "Employer with On-Site Daycare",
+    desc: "Employers who operate a daycare directly at the workplace — a rare but highly valuable perk.",
+  },
+  {
+    pin: (
+      <svg width="32" height="32" style={{ flexShrink: 0 }}>
+        <circle cx="16" cy="16" r="14" fill="#0d9488" fillOpacity="0.15" stroke="#0d9488" strokeWidth="2" />
+      </svg>
+    ),
+    label: "Search Radius",
+    desc: "The mile radius around your location(s). All licensed centers inside this circle appear as pins on the map.",
+  },
+];
+
+function LocateInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center">
+              <MapPin className="size-5 text-teal-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Locate</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="Close"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6">
+          <p className="text-gray-600 mb-6">
+            Enter your home address, workplace, or any location in California or Minnesota.
+            CareWayr maps every licensed childcare center within your chosen radius —
+            you can even search from two locations at once to find centers along your commute.
+          </p>
+
+          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">Map Legend</h3>
+          <ul className="space-y-5">
+            {LEGEND_ITEMS.map((item) => (
+              <li key={item.label} className="flex items-start gap-4">
+                <div className="flex items-center justify-center w-10 shrink-0 pt-0.5">
+                  {item.pin}
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-900 text-sm">{item.label}</p>
+                  <p className="text-gray-500 text-sm mt-0.5">{item.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
 // Main Component
 // =============================================================================
 
-export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: LandingPageProps) {
-  const features = getFeatures(onEmployerBenefits);
+export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust, onConcierge }: LandingPageProps) {
+  const [showLocateInfo, setShowLocateInfo] = useState(false);
+  const features = getFeatures(() => setShowLocateInfo(true), onConcierge, onTrust, onEmployerBenefits);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
+      <LocateInfoModal isOpen={showLocateInfo} onClose={() => setShowLocateInfo(false)} />
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white backdrop-blur-md border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -291,11 +494,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div {...ANIMATION_VARIANTS.fadeInUp} transition={{ duration: 0.6 }}>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
-                Find the Perfect <span className="text-teal-600">Childcare</span> for Your Little One
+                Find Your <span className="text-teal-600"> Way </span> to the Right Childcare
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Discover, compare, and connect with quality childcare centers in your neighborhood.
-                Because your child deserves the best start.
+                Search licensed childcare centers, close to home, close to work, access inspection records, violation history, and employer benefit matching in one place.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
@@ -303,7 +505,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
                   onClick={onGetStarted}
                   className="inline-flex items-center justify-center gap-2 bg-teal-600 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-teal-700 transition-all hover:shadow-lg hover:shadow-teal-500/25"
                 >
-                  Start Your Search
+                  Find Childcare
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </button>
                 <a
@@ -321,11 +523,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl">
                 <img
-                  src="https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=800&auto=format&fit=crop&q=80"
-                  alt="Happy children at daycare"
-                  className="w-full aspect-[4/3] object-cover"
+                  src="/map-preview.png"
+                  alt="CareWayr map showing licensed childcare centers in San Jose"
+                  className="w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
               </div>
             </motion.div>
           </div>
@@ -342,8 +543,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             transition={{ duration: 0.5 }}
             className="text-xl sm:text-2xl text-gray-700 text-center leading-relaxed font-medium"
           >
-            CareWayr.com was born of the idea that everyone should have access to childcare,
-            no matter what your economic or employment status is, where you work or where you live.
+            CareWayr provides access to quality childcare information. Everyone has access regardless of income, work schedule, or zip code.
           </motion.p>
         </div>
       </section>
@@ -362,11 +562,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
               Everything You Need to Find the Right Fit
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Our platform makes it easy to discover, compare, and choose the perfect childcare
-              for your family.
+              Licensed centers, inspection records, violation history, news reports and employer benefits — all in one search.
             </p>
           </motion.div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <FeatureCard key={feature.title} feature={feature} index={index} />
             ))}
@@ -385,10 +584,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits }: Landi
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              Find Your Perfect Childcare in 3 Simple Steps
+              Find your Way to the Right Childcare
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              We've simplified the process so you can focus on what matters most—your child.
+              Three steps. Every licensed center in our database. All the information you need.
             </p>
           </motion.div>
           <div className="grid md:grid-cols-3 gap-8">

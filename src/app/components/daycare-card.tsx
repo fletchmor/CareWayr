@@ -1,4 +1,4 @@
-import { MapPin, ChevronRight, Map, Check } from "lucide-react";
+import { MapPin, ChevronRight, Check, Navigation } from "lucide-react";
 import { compressHours } from "../utils/hours";
 
 // =============================================================================
@@ -144,16 +144,14 @@ function MapPinButton({ isPinned, onClick }: MapPinButtonProps) {
         e.stopPropagation();
         onClick();
       }}
-      aria-label={isPinned ? "Unpin from map" : "Show on map"}
+      aria-label={isPinned ? "Hide route" : "Show route"}
       aria-pressed={isPinned}
-      title="Show on map"
-      className={`shrink-0 mr-3 p-2 rounded-lg transition-colors ${
-        isPinned
-          ? "bg-teal-100 text-teal-600"
-          : "bg-gray-100 text-gray-500 hover:bg-teal-50 hover:text-teal-600"
+      className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${
+        isPinned ? "text-teal-600" : "text-gray-400 hover:text-teal-600"
       }`}
     >
-      <Map className="size-5" />
+      <Navigation className="size-3.5" />
+      {isPinned ? "Hide route" : "Show route"}
     </button>
   );
 }
@@ -193,7 +191,7 @@ export function DaycareCard({
       aria-label={`${daycare.name} - ${daycare.distance} miles away`}
       className={`w-full bg-white rounded-xl overflow-hidden text-left transition-all border-2 cursor-pointer ${getCardStyles(isCompared, isSelected, isPinned)}`}
     >
-      <div className="flex p-4">
+      <div className="flex p-4 pb-3">
         {/* Compare Checkbox */}
         {onCompareToggle && (
           <CompareButton
@@ -201,11 +199,6 @@ export function DaycareCard({
             canCompare={canCompare}
             onClick={onCompareToggle}
           />
-        )}
-
-        {/* Map Pin Button */}
-        {onPinClick && (
-          <MapPinButton isPinned={isPinned} onClick={onPinClick} />
         )}
 
         {/* Main Content */}
@@ -244,6 +237,13 @@ export function DaycareCard({
           />
         </div>
       </div>
+
+      {/* Show Route footer */}
+      {onPinClick && (
+        <div className="border-t border-gray-100 px-4 py-2">
+          <MapPinButton isPinned={isPinned} onClick={onPinClick} />
+        </div>
+      )}
     </article>
   );
 }

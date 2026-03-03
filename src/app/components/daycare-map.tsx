@@ -212,7 +212,13 @@ function MapController({ pinnedDaycare, userLocation }: MapControllerProps) {
   const map = useMap();
 
   useEffect(() => {
-    if (!pinnedDaycare) {
+    if (pinnedDaycare) {
+      const bounds = L.latLngBounds(
+        [userLocation.lat, userLocation.lng],
+        [pinnedDaycare.lat, pinnedDaycare.lng],
+      );
+      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
+    } else {
       map.setView([userLocation.lat, userLocation.lng], 11);
     }
   }, [pinnedDaycare, userLocation, map]);

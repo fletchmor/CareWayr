@@ -9,11 +9,12 @@ import { DaycareCompare } from "@/app/components/daycare-compare";
 import { AboutPage } from "@/app/pages/about-page";
 import { ConciergePage } from "@/app/pages/concierge-page";
 import { EmployerBenefits } from "@/app/pages/employer-benefits";
+import { NewsPage } from "@/app/pages/news-page";
 
 const LIVERMORE_DEFAULT = { lat: 37.68058, lng: -121.76437 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits";
+type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits" | "news";
 
 interface Filters {
   maxDistance: number;
@@ -242,8 +243,15 @@ export default function App() {
         onGetStarted={() => setCurrentView("needs-form")}
         onAbout={() => setCurrentView("about")}
         onEmployerBenefits={() => setCurrentView("employer-benefits")}
+        onTrust={() => setCurrentView("news")}
+        onConcierge={() => setCurrentView("concierge")}
       />
     );
+  }
+
+  // Show news search page
+  if (currentView === "news") {
+    return <NewsPage onBack={() => setCurrentView("landing")} />;
   }
 
   // Show employer benefits page
@@ -303,7 +311,7 @@ export default function App() {
   if (currentView === "concierge") {
     return (
       <ConciergePage
-        onBack={() => setCurrentView("search")}
+        onBack={() => setCurrentView(careNeeds ? "search" : "landing")}
         onGetStarted={() => {
           // Future feature: consultation scheduling
           alert("Consultation scheduling coming soon! Please contact us directly.");
