@@ -409,14 +409,14 @@ export default function App() {
                     <input
                       type="range"
                       min="1"
-                      max="25"
+                      max="50"
                       value={filters.maxDistance}
                       onChange={(e) => setFilters({ ...filters, maxDistance: parseInt(e.target.value) })}
                       className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
                     />
                     <div className="flex justify-between text-xs text-gray-500 mt-2">
                       <span>1 mi</span>
-                      <span>25 mi</span>
+                      <span>50 mi</span>
                     </div>
                   </div>
                 </div>

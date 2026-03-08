@@ -90,6 +90,22 @@ export default function geocodeRoutes(app) {
           return res.status(404).json({ error: 'Location not found. Please enter a specific city, address, or zip code in California or Minnesota.' });
         }
 
+        // If result is a postcode, re-search for the town center for a more accurate pin
+        if (result.addresstype === 'postcode') {
+          const city = result.address?.city || result.address?.town || result.address?.village;
+          const state = result.address?.state;
+          if (city && state) {
+            const cityResults = await searchNominatim(`${city}, ${state}`);
+            const cityResult = cityResults.find(r =>
+              (r.addresstype === 'city' || r.addresstype === 'town' || r.addresstype === 'village' || r.class === 'place') &&
+              SUPPORTED_STATES.includes(r.address?.state)
+            );
+            if (cityResult) {
+              result = cityResult;
+            }
+          }
+        }
+
         lat = parseFloat(result.lat);
         lng = parseFloat(result.lon);
         formattedAddress = result.display_name;
