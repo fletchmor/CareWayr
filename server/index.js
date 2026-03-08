@@ -25,7 +25,7 @@ daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY });
 geocodeRoutes(app);
 distanceRoutes(app);
 placesRoutes(app, { GOOGLE_PLACES_API_KEY });
-workplaceRoutes(app);
+workplaceRoutes(app, { pool });
 companyRoutes(app);
 facilityRoutes(app);
 newsRoutes(app, { NEWSAPI_KEY: process.env.NEWSAPI_KEY });

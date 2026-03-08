@@ -1,6 +1,4 @@
-// Cache for CCLD reports
-const reportsCache = new Map();
-const REPORTS_CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+import redis from '../redis.js';
 
 // Helper to clean HTML and extract text
 function cleanHtml(html) {
@@ -125,12 +123,11 @@ export default function facilityRoutes(app) {
         return res.status(400).json({ error: 'facilityNumber is required' });
       }
 
-      // Check cache
       const cacheKey = `reports-${facilityNumber}`;
-      const cached = reportsCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < REPORTS_CACHE_DURATION) {
+      const cached = await redis.get(cacheKey);
+      if (cached) {
         console.log(`Returning cached reports for facility ${facilityNumber}`);
-        return res.json(cached.data);
+        return res.json(cached);
       }
 
       console.log(`Fetching reports for facility ${facilityNumber} from CCLD...`);
@@ -169,11 +166,7 @@ export default function facilityRoutes(app) {
 
       const reports = results.filter(Boolean);
 
-      // Cache the results
-      reportsCache.set(cacheKey, {
-        data: reports,
-        timestamp: Date.now(),
-      });
+      await redis.set(cacheKey, reports, { ex: 60 * 60 * 24 }); // 24 hours
 
       console.log(`Fetched ${reports.length} reports for facility ${facilityNumber}`);
       res.json(reports);
