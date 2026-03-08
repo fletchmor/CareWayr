@@ -19,6 +19,7 @@ type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "em
 interface Filters {
   maxDistance: number;
   facilityTypes: string[];
+  maxComplaints: number | null;
 }
 
 // Facility types from the California CDSS database
@@ -38,6 +39,7 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>({
     maxDistance: 15,
     facilityTypes: [],
+    maxComplaints: null,
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
@@ -114,7 +116,7 @@ export default function App() {
       for (let attempt = 1; attempt <= retries; attempt++) {
         try {
           const response = await fetch(
-            `${API_URL}/api/workplaces?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=15`
+            `${API_URL}/api/workplaces?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}`
           );
           if (!response.ok) {
             throw new Error("Failed to fetch workplaces");
@@ -134,7 +136,7 @@ export default function App() {
     };
 
     fetchWorkplaces();
-  }, [currentView, userLocation.lat, userLocation.lng]);
+  }, [currentView, userLocation.lat, userLocation.lng, filters.maxDistance]);
 
   // Fetch employer benefits when search view is shown or location changes
   useEffect(() => {
@@ -212,6 +214,13 @@ export default function App() {
     // Facility type filter
     if (filters.facilityTypes.length > 0) {
       if (!daycare.facilityType || !filters.facilityTypes.includes(daycare.facilityType)) {
+        return false;
+      }
+    }
+
+    // Complaint count filter
+    if (filters.maxComplaints !== null) {
+      if ((daycare.totalComplaints ?? 0) > filters.maxComplaints) {
         return false;
       }
     }
@@ -333,7 +342,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
+  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length + (filters.maxComplaints !== null ? 1 : 0);
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -443,12 +452,39 @@ export default function App() {
                     ))}
                   </div>
                 </div>
+
+                {/* Complaint Count Filter */}
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-900 mb-3">
+                    Complaint History
+                  </label>
+                  <div className="space-y-2">
+                    {([
+                      { label: "Any", value: null },
+                      { label: "0 complaints", value: 0 },
+                      { label: "3 or fewer", value: 3 },
+                      { label: "5 or fewer", value: 5 },
+                    ] as { label: string; value: number | null }[]).map((option) => (
+                      <button
+                        key={String(option.value)}
+                        onClick={() => setFilters({ ...filters, maxComplaints: option.value })}
+                        className={`w-full px-4 py-3 rounded-xl text-left font-medium transition-colors ${
+                          filters.maxComplaints === option.value
+                            ? "bg-teal-600 text-white"
+                            : "bg-gray-50 text-gray-700 hover:bg-gray-100"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {/* Filters Footer */}
               <div className="p-4 border-t border-gray-200 shrink-0 space-y-2">
                 <button
-                  onClick={() => setFilters({ maxDistance: 15, facilityTypes: [] })}
+                  onClick={() => setFilters({ maxDistance: 15, facilityTypes: [], maxComplaints: null })}
                   className="w-full py-3 text-gray-600 hover:text-gray-900 font-medium transition-colors"
                 >
                   Reset Filters
@@ -617,6 +653,10 @@ export default function App() {
                 routePolyline={routePolyline}
                 onDaycareClick={(daycare) => {
                   setPinnedDaycare(daycare);
+                }}
+                onMapClick={() => {
+                  setPinnedDaycare(null);
+                  setSelectedDaycare(null);
                 }}
                 radiusMiles={filters.maxDistance}
               />

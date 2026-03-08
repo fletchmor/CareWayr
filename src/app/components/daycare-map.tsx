@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap, Circle, Polyline, AttributionControl } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Polyline, AttributionControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Daycare } from "./daycare-card";
@@ -48,6 +48,7 @@ interface DaycareMapProps {
   pinnedDaycare: Daycare | null;
   routePolyline?: string | null;
   onDaycareClick: (daycare: Daycare) => void;
+  onMapClick?: () => void;
   radiusMiles: number;
 }
 
@@ -206,6 +207,11 @@ const formatWorkplaceType = (type: string): string => {
 interface MapControllerProps {
   pinnedDaycare: Daycare | null;
   userLocation: { lat: number; lng: number };
+}
+
+function MapClickHandler({ onClick }: { onClick?: () => void }) {
+  useMapEvents({ click: () => onClick?.() });
+  return null;
 }
 
 function MapController({ pinnedDaycare, userLocation }: MapControllerProps) {
@@ -380,6 +386,7 @@ export function DaycareMap({
   pinnedDaycare,
   routePolyline,
   onDaycareClick,
+  onMapClick,
   radiusMiles,
 }: DaycareMapProps) {
   const radiusMeters = radiusMiles * MILES_TO_METERS;
@@ -398,6 +405,7 @@ export function DaycareMap({
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} />
+      <MapClickHandler onClick={onMapClick} />
 
       {/* Route polyline from Google Directions */}
       {routePolyline && (
