@@ -22,13 +22,24 @@ interface Filters {
   maxComplaints: number | null;
 }
 
-// Facility types from the California CDSS database
+// Facility types from the California CDSS database (no PRESCHOOL type — CA licenses preschools as DAY CARE CENTER)
 const FACILITY_TYPES = [
   { id: "INFANT CENTER", label: "Infant Center", color: "pink" },
-  { id: "DAY CARE CENTER", label: "Childcare Center", color: "teal" },
-  { id: "PRESCHOOL", label: "Preschool", color: "purple" },
+  { id: "DAY CARE CENTER", label: "Day Care Center", color: "teal" },
   { id: "SCHOOL AGE DAY CARE CENTER", label: "School Age Center", color: "blue" },
+  { id: "SINGLE LICENSED CHILD CARE CENTER", label: "Child Care Center", color: "purple" },
 ];
+
+// Maps needs-form care type IDs to DB facility type values
+// Note: CA has no separate preschool license — preschools are licensed as DAY CARE CENTER
+const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
+  "daycare":        ["DAY CARE CENTER", "INFANT CENTER", "SINGLE LICENSED CHILD CARE CENTER"],
+  "preschool":      ["DAY CARE CENTER", "SINGLE LICENSED CHILD CARE CENTER"],
+  "after-school":   ["SCHOOL AGE DAY CARE CENTER"],
+  "before-school":  ["SCHOOL AGE DAY CARE CENTER"],
+  "overnight-care": [], // no specific DB type mapping
+  "drop-in":        [], // no specific DB type mapping
+};
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>("landing");
@@ -211,9 +222,9 @@ export default function App() {
       if (!matchesSearch) return false;
     }
 
-    // Facility type filter
-    if (filters.facilityTypes.length > 0) {
-      if (!daycare.facilityType || !filters.facilityTypes.includes(daycare.facilityType)) {
+    // Facility type filter (skip centers with no type data rather than hiding them)
+    if (filters.facilityTypes.length > 0 && daycare.facilityType) {
+      if (!filters.facilityTypes.includes(daycare.facilityType)) {
         return false;
       }
     }
@@ -335,6 +346,14 @@ export default function App() {
       <NeedsForm
         onSubmit={(needs) => {
           setCareNeeds(needs);
+          // Pre-populate facility type filter from selected care types
+          const mapped = new Set<string>();
+          for (const ct of needs.careTypes) {
+            for (const ft of CARE_TYPE_TO_FACILITY_TYPES[ct] ?? []) {
+              mapped.add(ft);
+            }
+          }
+          setFilters((prev) => ({ ...prev, facilityTypes: [...mapped] }));
           setCurrentView("search");
         }}
         onBack={() => setCurrentView("landing")}
