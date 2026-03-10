@@ -207,6 +207,7 @@ const formatWorkplaceType = (type: string): string => {
 interface MapControllerProps {
   pinnedDaycare: Daycare | null;
   userLocation: { lat: number; lng: number };
+  routePolyline?: string | null;
 }
 
 function MapClickHandler({ onClick }: { onClick?: () => void }) {
@@ -214,20 +215,30 @@ function MapClickHandler({ onClick }: { onClick?: () => void }) {
   return null;
 }
 
-function MapController({ pinnedDaycare, userLocation }: MapControllerProps) {
+function MapController({ pinnedDaycare, userLocation, routePolyline }: MapControllerProps) {
   const map = useMap();
 
   useEffect(() => {
-    if (pinnedDaycare) {
-      const bounds = L.latLngBounds(
-        [userLocation.lat, userLocation.lng],
-        [pinnedDaycare.lat, pinnedDaycare.lng],
-      );
-      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
-    } else {
-      map.setView([userLocation.lat, userLocation.lng], 11);
+    if (!pinnedDaycare) {
+      map.setZoom(Math.max(map.getZoom() - 2, 13));
+      return;
     }
-  }, [pinnedDaycare, userLocation, map]);
+
+    if (routePolyline) {
+      const points = decodePolyline(routePolyline);
+      if (points.length > 0) {
+        map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 15 });
+        return;
+      }
+    }
+
+    // Fallback before route loads: fit to user + daycare endpoints
+    const bounds = L.latLngBounds(
+      [userLocation.lat, userLocation.lng],
+      [pinnedDaycare.lat, pinnedDaycare.lng],
+    );
+    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
+  }, [pinnedDaycare, routePolyline, userLocation, map]);
 
   return null;
 }
@@ -239,20 +250,11 @@ interface DaycareMarkerProps {
 }
 
 function DaycareMarker({ daycare, isPinned, onDaycareClick }: DaycareMarkerProps) {
-  const map = useMap();
-
-  const handleClick = () => {
-    onDaycareClick(daycare);
-    setTimeout(() => {
-      map.setView([daycare.lat, daycare.lng], map.getZoom());
-    }, 50);
-  };
-
   return (
     <Marker
       position={[daycare.lat, daycare.lng]}
       icon={isPinned ? selectedIcon : defaultIcon}
-      eventHandlers={{ click: handleClick }}
+      eventHandlers={{ click: () => onDaycareClick(daycare) }}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -396,7 +398,7 @@ export function DaycareMap({
   return (
     <MapContainer
       center={[userLocation.lat, userLocation.lng]}
-      zoom={11}
+      zoom={13}
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom={true}
       attributionControl={false}
@@ -404,7 +406,7 @@ export function DaycareMap({
       <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
-      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} />
+      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} />
       <MapClickHandler onClick={onMapClick} />
 
       {/* Route polyline from Google Directions */}
