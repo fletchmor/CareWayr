@@ -37,15 +37,25 @@ export default function distanceRoutes(app) {
 
       // router.project-osrm.org for driving (polyline needed)
       // routing.openstreetmap.de for walking (no polyline needed)
-      const [driveRes, walkRes] = await Promise.all([
-        fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=polyline`),
-        fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coords}?overview=false`),
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const [driveRes, walkRes] = await Promise.allSettled([
+        fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=polyline`, { signal: controller.signal }),
+        fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${coords}?overview=false`, { signal: controller.signal }),
       ]);
 
-      const [driveData, walkData] = await Promise.all([driveRes.json(), walkRes.json()]);
+      clearTimeout(timeoutId);
 
-      const driveRoute = driveData.routes?.[0];
-      const walkRoute = walkData.routes?.[0];
+      const driveData = driveRes.status === 'fulfilled' && driveRes.value.ok
+        ? await driveRes.value.json().catch(() => null)
+        : null;
+      const walkData = walkRes.status === 'fulfilled' && walkRes.value.ok
+        ? await walkRes.value.json().catch(() => null)
+        : null;
+
+      const driveRoute = driveData?.routes?.[0];
+      const walkRoute = walkData?.routes?.[0];
 
       const result = {
         driving: driveRoute ? {

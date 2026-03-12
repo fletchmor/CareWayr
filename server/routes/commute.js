@@ -31,33 +31,34 @@ export default function commuteRoutes(app, { pool }) {
       return res.status(400).json({ error: 'lat1, lng1, lat2, lng2 are required' });
     }
 
-    // --- Step 1: fetch driving route from OSRM ---
-    let routeGeometry;
+    // --- Step 1: fetch driving route from OSRM, fall back to straight line ---
+    let routeGeometry = null;
     try {
       const osrmCoords = `${lng1},${lat1};${lng2},${lat2}`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       const osrmRes = await fetch(
-        `https://router.project-osrm.org/route/v1/driving/${osrmCoords}?overview=full&geometries=polyline`
+        `https://router.project-osrm.org/route/v1/driving/${osrmCoords}?overview=full&geometries=polyline`,
+        { signal: controller.signal }
       );
+      clearTimeout(timeoutId);
       if (!osrmRes.ok) throw new Error(`OSRM returned ${osrmRes.status}`);
       const osrmData = await osrmRes.json();
       const route = osrmData.routes?.[0];
-      if (!route?.geometry) {
-        return res.status(422).json({ error: 'Could not find a route between these locations' });
-      }
-      routeGeometry = route.geometry;
+      if (route?.geometry) routeGeometry = route.geometry;
     } catch (err) {
-      console.error('Commute OSRM error:', err);
-      return res.status(500).json({ error: `Routing failed: ${err.message}` });
+      console.error('Commute OSRM error (using straight-line fallback):', err.message);
     }
 
-    // --- Step 2: decode polyline and build WKT ---
-    // WKT is server-generated from OSRM float coordinates — safe to inline in SQL
-    const routePoints = decodePolyline(routeGeometry);
-    if (routePoints.length < 2) {
-      return res.status(422).json({ error: 'Route returned too few points' });
+    // --- Step 2: build WKT from route or straight line ---
+    let wkt;
+    if (routeGeometry) {
+      const routePoints = decodePolyline(routeGeometry);
+      wkt = `LINESTRING(${routePoints.map(([lat, lng]) => `${lng} ${lat}`).join(',')})`;
+    } else {
+      // Straight-line fallback between home and work
+      wkt = `LINESTRING(${lng1} ${lat1},${lng2} ${lat2})`;
     }
-    // PostGIS LINESTRING expects (longitude latitude) order
-    const wkt = `LINESTRING(${routePoints.map(([lat, lng]) => `${lng} ${lat}`).join(',')})`;
 
     // --- Step 3: query PostGIS ---
     try {
