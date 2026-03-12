@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import pool from './db.js';
 import healthRoutes from './routes/health.js';
+import commuteRoutes from './routes/commute.js';
 import daycareRoutes from './routes/daycares.js';
 import geocodeRoutes from './routes/geocode.js';
 import distanceRoutes from './routes/distance.js';
@@ -21,6 +22,7 @@ app.use(express.json());
 
 // Mount route modules
 healthRoutes(app, { pool });
+commuteRoutes(app, { pool });
 daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY });
 geocodeRoutes(app);
 distanceRoutes(app);

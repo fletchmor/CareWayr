@@ -17,6 +17,9 @@ import {
   CheckCircle2,
   Search,
   ShieldCheck,
+  Route,
+  Home,
+  Briefcase,
   LucideIcon,
 } from "lucide-react";
 
@@ -380,25 +383,24 @@ function LocationRow({
   onUseCurrentLocation,
   onRemove,
 }: LocationRowProps) {
+  const LocationIcon = entry.name === "Work" ? Briefcase : Home;
   return (
     <div className="space-y-3">
       {showName && (
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={entry.name}
-            onChange={(e) => onNameChange(entry.id, e.target.value)}
-            placeholder="Label (e.g. Home, Work)"
-            className="flex-1 px-4 py-2 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm font-medium"
-          />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+            <LocationIcon className="size-4 text-teal-600" aria-hidden="true" />
+            {entry.name}
+          </div>
           {canRemove && (
             <button
               type="button"
               onClick={() => onRemove(entry.id)}
-              className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+              className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 transition-colors"
               aria-label={`Remove ${entry.name} location`}
             >
-              <Trash2 className="size-5" aria-hidden="true" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Remove
             </button>
           )}
         </div>
@@ -480,12 +482,9 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
   };
 
   const addLocation = () => {
-    const names = ["Home", "Work", "Other"];
-    const usedNames = locations.map((l) => l.name);
-    const nextName = names.find((n) => !usedNames.includes(n)) ?? "Other";
     setLocations((prev) => [
       ...prev,
-      { id: Date.now().toString(), name: nextName, input: "", resolved: null, loading: false, error: null },
+      { id: Date.now().toString(), name: "Work", input: "", resolved: null, loading: false, error: null },
     ]);
   };
 
@@ -671,7 +670,9 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             {/* Location Section */}
             <FormSection icon={MapPin} title="Your Location" delay={0.05}>
               <p className="text-gray-600 mb-4">
-                Enter your city, address, or zip code so we can find daycares near you
+                {locations.length === 1
+                  ? "Enter your home address to find nearby daycares, or add your work address to search along your commute."
+                  : "We'll find daycares within \u00bc mile of your driving route between home and work."}
               </p>
               <div className="space-y-6">
                 {locations.map((entry, index) => (
@@ -680,7 +681,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                     <LocationRow
                       entry={entry}
                       showName={locations.length > 1}
-                      canRemove={locations.length > 1}
+                      canRemove={entry.name === "Work"}
                       onNameChange={(id, name) => updateLocation(id, { name })}
                       onInputChange={(id, input) => updateLocation(id, { input, resolved: null })}
                       onSearch={geocodeEntry}
@@ -690,14 +691,14 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                   </div>
                 ))}
               </div>
-              {locations.length < 3 && (
+              {locations.length === 1 && (
                 <button
                   type="button"
                   onClick={addLocation}
                   className="flex items-center gap-2 text-teal-600 hover:text-teal-700 font-medium transition-colors mt-6"
                 >
-                  <Plus className="size-5" aria-hidden="true" />
-                  Add Another Location
+                  <Route className="size-5" aria-hidden="true" />
+                  Search along my commute
                 </button>
               )}
             </FormSection>

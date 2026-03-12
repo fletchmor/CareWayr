@@ -47,6 +47,8 @@ interface DaycareMapProps {
   selectedDaycare: Daycare | null;
   pinnedDaycare: Daycare | null;
   routePolyline?: string | null;
+  commutePolyline?: string | null;
+  isCommuteMode?: boolean;
   onDaycareClick: (daycare: Daycare) => void;
   onMapClick?: () => void;
   radiusMiles: number;
@@ -208,6 +210,8 @@ interface MapControllerProps {
   pinnedDaycare: Daycare | null;
   userLocation: { lat: number; lng: number };
   routePolyline?: string | null;
+  commutePolyline?: string | null;
+  userLocations?: Array<{ lat: number; lng: number; name: string }>;
 }
 
 function MapClickHandler({ onClick }: { onClick?: () => void }) {
@@ -215,11 +219,19 @@ function MapClickHandler({ onClick }: { onClick?: () => void }) {
   return null;
 }
 
-function MapController({ pinnedDaycare, userLocation, routePolyline }: MapControllerProps) {
+function MapController({ pinnedDaycare, userLocation, routePolyline, commutePolyline }: MapControllerProps) {
   const map = useMap();
 
   useEffect(() => {
     if (!pinnedDaycare) {
+      // In commute mode, fit to the full corridor; otherwise back out 2 zoom levels
+      if (commutePolyline) {
+        const points = decodePolyline(commutePolyline);
+        if (points.length > 0) {
+          map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 14 });
+          return;
+        }
+      }
       map.setZoom(Math.max(map.getZoom() - 2, 13));
       return;
     }
@@ -238,7 +250,7 @@ function MapController({ pinnedDaycare, userLocation, routePolyline }: MapContro
       [pinnedDaycare.lat, pinnedDaycare.lng],
     );
     map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
-  }, [pinnedDaycare, routePolyline, userLocation, map]);
+  }, [pinnedDaycare, routePolyline, commutePolyline, userLocation, map]);
 
   return null;
 }
@@ -387,6 +399,8 @@ export function DaycareMap({
   userLocations,
   pinnedDaycare,
   routePolyline,
+  commutePolyline,
+  isCommuteMode = false,
   onDaycareClick,
   onMapClick,
   radiusMiles,
@@ -406,10 +420,18 @@ export function DaycareMap({
       <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
-      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} />
+      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} userLocations={userLocations} />
       <MapClickHandler onClick={onMapClick} />
 
-      {/* Route polyline from Google Directions */}
+      {/* Commute corridor polyline (home → work) */}
+      {commutePolyline && (
+        <Polyline
+          positions={decodePolyline(commutePolyline)}
+          pathOptions={{ color: "#0d9488", weight: 6, opacity: 0.25, dashArray: "10, 8" }}
+        />
+      )}
+
+      {/* Pinned daycare route polyline */}
       {routePolyline && (
         <Polyline
           positions={decodePolyline(routePolyline)}
@@ -417,8 +439,8 @@ export function DaycareMap({
         />
       )}
 
-      {/* Search radius circles — one per location */}
-      {resolvedLocations.map((loc, i) => (
+      {/* Search radius circles — hidden in commute mode */}
+      {!isCommuteMode && resolvedLocations.map((loc, i) => (
         <Circle
           key={i}
           center={[loc.lat, loc.lng]}

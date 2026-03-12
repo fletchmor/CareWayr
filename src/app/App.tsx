@@ -88,26 +88,42 @@ export default function App() {
     const fetchDaycares = async () => {
       setLoading(true);
       setError(null);
+      setCommutePolyline(null);
       try {
         const locs = careNeeds?.locations?.length
           ? careNeeds.locations
           : [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, state: "CA" }];
-        const results = await Promise.all(
-          locs.map((loc) =>
-            fetch(
-              `${API_URL}/api/daycares?lat=${loc.lat}&lng=${loc.lng}&radius=${filters.maxDistance}&limit=5000&state=${loc.state ?? "CA"}`
-            ).then((r) => (r.ok ? r.json() : []))
-          )
-        );
-        const merged = new Map<string, Daycare>();
-        for (const batch of results) {
-          for (const dc of batch) {
-            if (!merged.has(dc.id) || dc.distance < merged.get(dc.id)!.distance) {
-              merged.set(dc.id, dc);
+
+        if (locs.length === 2) {
+          // Commute mode: search along route between home and work
+          const [home, work] = locs;
+          const state = home.state ?? "CA";
+          const res = await fetch(
+            `${API_URL}/api/daycares/commute?lat1=${home.lat}&lng1=${home.lng}&lat2=${work.lat}&lng2=${work.lng}&state=${state}`
+          );
+          if (!res.ok) throw new Error("Failed to fetch commute daycares");
+          const data = await res.json();
+          setDaycares(data.daycares ?? []);
+          setCommutePolyline(data.routePolyline ?? null);
+        } else {
+          // Standard mode: search radius around each location
+          const results = await Promise.all(
+            locs.map((loc) =>
+              fetch(
+                `${API_URL}/api/daycares?lat=${loc.lat}&lng=${loc.lng}&radius=${filters.maxDistance}&limit=5000&state=${loc.state ?? "CA"}`
+              ).then((r) => (r.ok ? r.json() : []))
+            )
+          );
+          const merged = new Map<string, Daycare>();
+          for (const batch of results) {
+            for (const dc of batch) {
+              if (!merged.has(dc.id) || dc.distance < merged.get(dc.id)!.distance) {
+                merged.set(dc.id, dc);
+              }
             }
           }
+          setDaycares([...merged.values()].sort((a, b) => a.distance - b.distance));
         }
-        setDaycares([...merged.values()].sort((a, b) => a.distance - b.distance));
       } catch (err) {
         setError(err instanceof Error ? err.message : "An error occurred");
       } finally {
@@ -180,6 +196,10 @@ export default function App() {
       }
     }
   }, [pinnedDaycare]);
+
+  // Commute corridor polyline (home → work route, shown when 2 locations)
+  const [commutePolyline, setCommutePolyline] = useState<string | null>(null);
+  const isCommuteMode = (careNeeds?.locations?.length ?? 0) === 2;
 
   // Fetch travel time and route for pinned daycare
   const [pinnedTravel, setPinnedTravel] = useState<{ driving?: string; walking?: string } | null>(null);
@@ -670,6 +690,8 @@ export default function App() {
                 selectedDaycare={selectedDaycare}
                 pinnedDaycare={pinnedDaycare}
                 routePolyline={routePolyline}
+                commutePolyline={commutePolyline}
+                isCommuteMode={isCommuteMode}
                 onDaycareClick={(daycare) => {
                   setPinnedDaycare(daycare);
                 }}
