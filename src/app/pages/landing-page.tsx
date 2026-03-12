@@ -523,7 +523,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl">
                 <img
-                  src="/map-preview.png"
+                  src={`https://api.mapbox.com/styles/v1/canadawarbler/cjci7o0yb8wwi2srv9i42bfrp/static/pin-s+0d9488(-122.4361,37.8030),pin-s+0d9488(-122.4194,37.7599),pin-s+0d9488(-122.4700,37.7631),pin-s+0d9488(-122.3965,37.7750),pin-s+0d9488(-122.4830,37.7800),pin-s+0d9488(-122.4320,37.7502),pin-s+0d9488(-122.4459,37.7693),pin-s+0d9488(-122.4065,37.8060),pin-s+0d9488(-122.4024,37.7599),pin-s+0d9488(-122.4310,37.7248)/-122.4194,37.7749,11,0/800x500@2x?access_token=${import.meta.env.VITE_MAPBOX_TOKEN}&logo=false&attribution=false`}
                   alt="CareWayr map showing licensed childcare centers in San Jose"
                   className="w-full object-cover"
                 />
