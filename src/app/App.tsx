@@ -81,6 +81,13 @@ export default function App() {
     ?? [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, name: "Your Location" }];
   const locationsKey = userLocations.map((l) => `${l.lat},${l.lng}`).join("|");
 
+  // Debounce maxDistance so rapid slider movement doesn't flood the server
+  const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedMaxDistance(filters.maxDistance), 500);
+    return () => clearTimeout(timer);
+  }, [filters.maxDistance]);
+
   // Fetch daycares when search view is shown or filters change
   useEffect(() => {
     if (currentView !== "search") return;
@@ -110,7 +117,7 @@ export default function App() {
           const results = await Promise.all(
             locs.map((loc) =>
               fetch(
-                `${API_URL}/api/daycares?lat=${loc.lat}&lng=${loc.lng}&radius=${filters.maxDistance}&limit=5000&state=${loc.state ?? "CA"}`
+                `${API_URL}/api/daycares?lat=${loc.lat}&lng=${loc.lng}&radius=${debouncedMaxDistance}&limit=5000&state=${loc.state ?? "CA"}`
               ).then((r) => (r.ok ? r.json() : []))
             )
           );
@@ -133,7 +140,7 @@ export default function App() {
 
     fetchDaycares();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentView, filters.maxDistance, locationsKey]);
+  }, [currentView, debouncedMaxDistance, locationsKey]);
 
   // Fetch workplaces when search view is shown or location changes
   useEffect(() => {
@@ -143,7 +150,7 @@ export default function App() {
       for (let attempt = 1; attempt <= retries; attempt++) {
         try {
           const response = await fetch(
-            `${API_URL}/api/workplaces?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${filters.maxDistance}`
+            `${API_URL}/api/workplaces?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${debouncedMaxDistance}`
           );
           if (!response.ok) {
             throw new Error("Failed to fetch workplaces");
@@ -163,7 +170,7 @@ export default function App() {
     };
 
     fetchWorkplaces();
-  }, [currentView, userLocation.lat, userLocation.lng, filters.maxDistance]);
+  }, [currentView, userLocation.lat, userLocation.lng, debouncedMaxDistance]);
 
   // Fetch employer benefits when search view is shown or location changes
   useEffect(() => {
