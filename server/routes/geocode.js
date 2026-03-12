@@ -80,7 +80,7 @@ export default function geocodeRoutes(app) {
           const noResultsAtAll = results.length === 0;
           return res.status(noResultsAtAll ? 404 : 400).json({
             error: noResultsAtAll
-              ? 'Location not found. Try including a city or zip code (e.g. "447 McLeod St, Livermore").'
+              ? 'Location not found. Try including a city or zip code (e.g. "San Jose, CA" or "94102").'
               : 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.',
           });
         }
