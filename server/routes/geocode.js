@@ -53,7 +53,15 @@ export default function geocodeRoutes(app) {
       } else {
         // Forward geocoding — try the query as-is, then retry with state names appended
         const searchNominatim = async (query) => {
-          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
+          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=10&countrycodes=us`;
+          const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+          if (!response.ok) return [];
+          return response.json();
+        };
+
+        // Structured search is more reliable for city-only queries (avoids same-name cities in other states)
+        const searchNominatimStructured = async (city, state) => {
+          const url = `${NOMINATIM_URL}/search?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
           const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
           if (!response.ok) return [];
           return response.json();
@@ -62,17 +70,23 @@ export default function geocodeRoutes(app) {
         let results = await searchNominatim(address);
         let result = results.find((r) => SUPPORTED_STATES.includes(r.address?.state));
 
-        // If no supported-state result, retry with state names appended
+        // If no supported-state result, retry with state names — run CA and MN in parallel
         if (!result) {
           const alreadyHasState = /\b(california|ca|minnesota|mn)\b/i.test(address);
           if (!alreadyHasState) {
-            const caResults = await searchNominatim(`${address}, California`);
-            result = caResults.find((r) => r.address?.state === 'California');
+            // Run both free-text and structured searches in parallel for speed and reliability
+            const [caFreeResults, mnFreeResults, caStructuredResults, mnStructuredResults] = await Promise.all([
+              searchNominatim(`${address}, California`),
+              searchNominatim(`${address}, Minnesota`),
+              searchNominatimStructured(address, 'California'),
+              searchNominatimStructured(address, 'Minnesota'),
+            ]);
 
-            if (!result) {
-              const mnResults = await searchNominatim(`${address}, Minnesota`);
-              result = mnResults.find((r) => r.address?.state === 'Minnesota');
-            }
+            result =
+              caFreeResults.find((r) => r.address?.state === 'California') ||
+              caStructuredResults.find((r) => r.address?.state === 'California') ||
+              mnFreeResults.find((r) => r.address?.state === 'Minnesota') ||
+              mnStructuredResults.find((r) => r.address?.state === 'Minnesota');
           }
         }
 

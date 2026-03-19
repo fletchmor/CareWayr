@@ -416,7 +416,7 @@ function LocationRow({
               if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
             }
           }}
-          placeholder="e.g. San Diego, 90210, or Minneapolis, MN"
+          placeholder="e.g. San Diego, CA · 94102 · Minneapolis, MN"
           className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
         />
         <button
