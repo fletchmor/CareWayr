@@ -17,7 +17,6 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
       const cacheKey = `${name}-${city}-${state}`
       const checkCache = await redis.get(cacheKey)
       if (checkCache) {
-        console.log("Cache Hit")
         return res.json(checkCache)
       }
 
@@ -59,7 +58,6 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
       const cacheKey = place_id
       const checkCache = await redis.get(cacheKey)
       if (checkCache) {
-        console.log("Cache Hit")
         return res.json(checkCache)
       }
 

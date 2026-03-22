@@ -428,7 +428,7 @@ export function DaycareMap({
       {commutePolyline && (
         <Polyline
           positions={decodePolyline(commutePolyline)}
-          pathOptions={{ color: "#f97316", weight: 6, opacity: 0.5, dashArray: "10, 8" }}
+          pathOptions={{ color: "#f97316", weight: 6, opacity: 1, dashArray: "10, 8" }}
         />
       )}
 

@@ -5,7 +5,6 @@ import {
   Search,
   FileCheck,
   Heart,
-  Shield,
   Calendar,
   CheckCircle,
   ArrowRight,
@@ -78,7 +77,7 @@ const PROCESS_STEPS: ProcessStep[] = [
 ];
 
 const TRUST_ITEMS: TrustItem[] = [
-  { icon: Shield, label: "Licensed Center Data" },
+  { icon: FileCheck, label: "Licensed Center Data" },
   { icon: Calendar, label: "Flexible Scheduling" },
   { icon: Heart, label: "Personalized Matching" },
 ];

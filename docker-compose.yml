@@ -11,12 +11,42 @@ services:
       - "15432:5432"
     volumes:
       - carefullycare_data:/var/lib/postgresql/data
-      - ./database:/docker-entrypoint-initdb.d:ro
+      - ./database/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U carefullycare -d carefullycare"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - carefullycare
+
+  server:
+    image: node:20-alpine
+    container_name: carefullycare-server
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    env_file:
+      - .env
+    environment:
+      # Override DATABASE_URL to point at the Docker DB (not Neon)
+      DATABASE_URL: postgresql://carefullycare:carefullycare123@db:5432/carefullycare
+      # Disable SSL — local PostGIS has no SSL; db.js enables SSL whenever DATABASE_URL is set
+      PGSSLMODE: disable
+      PORT: 3001
+    # npm install on first start (node_modules anonymous volume starts empty)
+    command: sh -c "npm install && node --watch server/index.js"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - carefullycare
+
+networks:
+  carefullycare:
 
 volumes:
   carefullycare_data:

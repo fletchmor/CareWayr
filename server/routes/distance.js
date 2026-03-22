@@ -29,7 +29,6 @@ export default function distanceRoutes(app) {
       const cacheKey = `${originLat}-${originLng}-${destLat}-${destLng}`;
       const checkCache = await redis.get(cacheKey);
       if (checkCache) {
-        console.log('Cache Hit');
         return res.json(checkCache);
       }
 

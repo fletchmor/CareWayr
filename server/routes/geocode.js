@@ -17,7 +17,6 @@ export default function geocodeRoutes(app) {
       const cacheKey = address.toLowerCase().trim();
       const checkCache = await redis.get(cacheKey);
       if (checkCache) {
-        console.log('Cache Hit');
         return res.json(checkCache);
       }
 

@@ -12,7 +12,6 @@ export default function workplaceRoutes(app) {
       const cacheKey = `workplaces-${lat}-${lng}-${radius}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
-        console.log('Returning cached workplaces');
         return res.json(cached);
       }
 
@@ -31,7 +30,6 @@ export default function workplaceRoutes(app) {
         out center 300;
       `;
 
-      console.log('Fetching workplaces from Overpass API...');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
 
@@ -81,8 +79,6 @@ export default function workplaceRoutes(app) {
         .sort((a, b) => a.distance - b.distance);
 
       await redis.set(cacheKey, workplaces, { ex: 60 * 60 * 24 });
-      console.log(`Cached ${workplaces.length} workplaces`);
-
       res.json(workplaces);
     } catch (err) {
       console.error('Error fetching workplaces:', err);
@@ -90,7 +86,6 @@ export default function workplaceRoutes(app) {
       const cacheKey = `workplaces-${req.query.lat}-${req.query.lng}-${req.query.radius || 15}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
-        console.log('Returning stale cache due to error');
         return res.json(cached);
       }
 

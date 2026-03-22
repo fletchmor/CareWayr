@@ -126,11 +126,8 @@ export default function facilityRoutes(app) {
       const cacheKey = `reports-${facilityNumber}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
-        console.log(`Returning cached reports for facility ${facilityNumber}`);
         return res.json(cached);
       }
-
-      console.log(`Fetching reports for facility ${facilityNumber} from CCLD...`);
 
       const maxReports = Math.min(parseInt(limit), 10);
 
@@ -168,7 +165,6 @@ export default function facilityRoutes(app) {
 
       await redis.set(cacheKey, reports, { ex: 60 * 60 * 24 }); // 24 hours
 
-      console.log(`Fetched ${reports.length} reports for facility ${facilityNumber}`);
       res.json(reports);
     } catch (err) {
       console.error('Error fetching facility reports:', err);

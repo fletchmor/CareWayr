@@ -103,11 +103,8 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
       // Check cache
       const cached = newsCache.get(cacheKey);
       if (cached && Date.now() - cached.timestamp < NEWS_CACHE_DURATION) {
-        console.log(`Returning cached news for: ${searchTerm}`);
         return res.json(cached.data);
       }
-
-      console.log(`Searching NewsAPI for: "${searchTerm}"`);
 
       const negativeQuery = NEGATIVE_KEYWORDS.join(' OR ');
       const searchQuery = `"${searchTerm}" AND (${negativeQuery})`;
@@ -125,8 +122,6 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
       fromDate.setDate(fromDate.getDate() - 30);
       url.searchParams.set('from', fromDate.toISOString().split('T')[0]);
 
-      console.log(`NewsAPI query: ${searchQuery}`);
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
@@ -143,11 +138,6 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
       }
 
       const data = await response.json();
-      console.log(`NewsAPI returned ${data.articles?.length || 0} raw articles`);
-
-      if (data.articles?.length > 0) {
-        console.log('Sample titles:', data.articles.slice(0, 3).map(a => a.title?.substring(0, 60)));
-      }
 
       // Process and filter articles
       const articles = (data.articles || [])
@@ -201,18 +191,9 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
             searchWords.filter(word => contentLower.includes(word)).length >= Math.ceil(searchWords.length * 0.7);
           const mentionsDaycare = hasExactMatch || hasMostWords;
 
-          if (!mentionsDaycare) {
-            console.log(`Filtered (doesn't mention daycare): ${article.title?.substring(0, 50)}...`);
-            return false;
-          }
-          if (article.keywordsFound.length === 0) {
-            console.log(`Filtered (no negative keywords): ${article.title?.substring(0, 50)}...`);
-            return false;
-          }
-          if (article.hasExcludeTerm) {
-            console.log(`Filtered (excluded topic): ${article.title?.substring(0, 50)}...`);
-            return false;
-          }
+          if (!mentionsDaycare) return false;
+          if (article.keywordsFound.length === 0) return false;
+          if (article.hasExcludeTerm) return false;
           return true;
         })
         .sort((a, b) => b.relevanceScore - a.relevanceScore)
@@ -236,7 +217,6 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
         timestamp: Date.now(),
       });
 
-      console.log(`Found ${articles.length} relevant news articles for: ${searchTerm}`);
       res.json(result);
     } catch (err) {
       console.error('Error searching news:', err);

@@ -56,17 +56,17 @@ export default function commuteRoutes(app, { pool }) {
       const routePoints = decodePolyline(routeGeometry);
       wkt = `LINESTRING(${routePoints.map(([lat, lng]) => `${lng} ${lat}`).join(',')})`;
     } else {
-      // Straight-line fallback between home and work
       wkt = `LINESTRING(${lng1} ${lat1},${lng2} ${lat2})`;
     }
 
     // --- Step 3: query PostGIS ---
+    // stateCode and WKT are both inlined (not parameterized).
+    // stateCode is always 'CA' or 'MN' (validated by geocode endpoint).
+    // Route coords are parsed floats from OSRM — injection is not possible.
     try {
-      const schema = state === 'MN' ? 'mn' : 'ca';
+      const stateCode = state.toUpperCase();
       const bufferMeters = parseFloat(buffer) * 1609.34;
 
-      // WKT is inlined (not parameterized) to avoid type-inference issues with large text params.
-      // All route coords are parsed floats from OSRM, so injection is not possible.
       const query = `
         SELECT * FROM (
           SELECT DISTINCT ON (COALESCE(facility_number, ''), LOWER(TRIM(facility_name)), LOWER(TRIM(facility_address)))
@@ -92,10 +92,11 @@ export default function commuteRoutes(app, { pool }) {
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
             ) / 1609.34 AS distance
-          FROM ${schema}.care_centers
+          FROM app.care_centers
           WHERE facility_status = 'LICENSED'
             AND geom IS NOT NULL
-            ${schema === 'mn' ? "AND facility_type IN ('Child Care Center', 'Certified Child Care Center')" : ''}
+            AND state_code = '${stateCode}'
+            AND (state_code != 'MN' OR facility_type IN ('Child Care Center', 'Certified Child Care Center'))
             AND ST_DWithin(
               geom::geography,
               ST_GeomFromText('${wkt}', 4326)::geography,
