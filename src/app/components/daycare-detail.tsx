@@ -387,6 +387,9 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const complaintReports = reports.filter((r) => r.type === "complaint");
   const inspectionReports = reports.filter((r) => r.type === "inspection");
   const displayedReports = showAllReports ? reports : reports.slice(0, 3);
+  const lastInspectionDate = inspectionReports.find((r) => r.date)?.date ?? null;
+  const totalInspections = inspectionReports.length;
+  const totalComplaints = complaintReports.length;
 
   return (
     <div className="bg-white h-full flex flex-col">
@@ -497,32 +500,38 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
             Inspection History
           </h3>
           <div className="space-y-4">
-            <FacilityInfoRow
-              icon={Calendar}
-              label="Last Inspection"
-              value={formatDate(daycare.lastInspectionDate)}
-              iconBgClass="bg-white"
-              iconColorClass="text-gray-600"
-            />
-            <FacilityInfoRow
-              icon={ClipboardCheck}
-              label="Total Inspections"
-              value={`${daycare.totalInspections} visits`}
-              iconBgClass="bg-white"
-              iconColorClass="text-gray-600"
-            />
-            <FacilityInfoRow
-              icon={AlertCircle}
-              label="Complaint Visits"
-              value={
-                daycare.totalComplaints === 0
-                  ? "No complaints"
-                  : `${daycare.totalComplaints} complaint${daycare.totalComplaints > 1 ? "s" : ""}`
-              }
-              iconBgClass={daycare.totalComplaints === 0 ? "bg-green-100" : "bg-amber-100"}
-              iconColorClass={daycare.totalComplaints === 0 ? "text-green-600" : "text-amber-600"}
-              valueColorClass={daycare.totalComplaints === 0 ? "text-green-700" : "text-amber-700"}
-            />
+            {lastInspectionDate && (
+              <FacilityInfoRow
+                icon={Calendar}
+                label="Last Inspection"
+                value={formatDate(lastInspectionDate)}
+                iconBgClass="bg-white"
+                iconColorClass="text-gray-600"
+              />
+            )}
+            {totalInspections > 0 && (
+              <FacilityInfoRow
+                icon={ClipboardCheck}
+                label="Total Inspections"
+                value={`${totalInspections} visits`}
+                iconBgClass="bg-white"
+                iconColorClass="text-gray-600"
+              />
+            )}
+            {daycare.stateCode !== 'MN' && (
+              <FacilityInfoRow
+                icon={AlertCircle}
+                label="Complaint Visits"
+                value={
+                  totalComplaints === 0
+                    ? "No complaints"
+                    : `${totalComplaints} complaint${totalComplaints > 1 ? "s" : ""}`
+                }
+                iconBgClass={totalComplaints === 0 ? "bg-green-100" : "bg-amber-100"}
+                iconColorClass={totalComplaints === 0 ? "text-green-600" : "text-amber-600"}
+                valueColorClass={totalComplaints === 0 ? "text-green-700" : "text-amber-700"}
+              />
+            )}
           </div>
         </section>
 
