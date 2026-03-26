@@ -163,7 +163,10 @@ export default function facilityRoutes(app) {
 
       const reports = results.filter(Boolean);
 
-      await redis.set(cacheKey, reports, { ex: 60 * 60 * 24 }); // 24 hours
+      // Only cache if we got actual results — empty arrays may indicate a transient CCLD API failure
+      if (reports.length > 0) {
+        await redis.set(cacheKey, reports, { ex: 60 * 60 * 24 }); // 24 hours
+      }
 
       res.json(reports);
     } catch (err) {
