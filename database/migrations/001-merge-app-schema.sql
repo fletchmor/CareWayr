@@ -1,9 +1,4 @@
 -- Migration 001: Merge ca.care_centers + mn.care_centers into app.care_centers
--- Target: Neon production database
--- Run with: psql $DATABASE_URL -f database/migrations/001-merge-app-schema.sql
---
--- SAFE TO RE-RUN? No — DROP SCHEMA at the end is irreversible.
--- Take a Neon point-in-time snapshot before running.
 
 BEGIN;
 

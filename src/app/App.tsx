@@ -19,7 +19,6 @@ type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "em
 interface Filters {
   maxDistance: number;
   facilityTypes: string[];
-  maxComplaints: number | null;
 }
 
 // Facility types from the California CDSS database (no PRESCHOOL type — CA licenses preschools as DAY CARE CENTER)
@@ -50,7 +49,6 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>({
     maxDistance: 15,
     facilityTypes: [],
-    maxComplaints: null,
   });
   const [pinnedDaycare, setPinnedDaycare] = useState<Daycare | null>(null);
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
@@ -256,13 +254,6 @@ export default function App() {
       }
     }
 
-    // Complaint count filter
-    if (filters.maxComplaints !== null) {
-      if ((daycare.totalComplaints ?? 0) > filters.maxComplaints) {
-        return false;
-      }
-    }
-
     return true;
   });
 
@@ -388,7 +379,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length + (filters.maxComplaints !== null ? 1 : 0);
+  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">
@@ -499,38 +490,12 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Complaint Count Filter */}
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-gray-900 mb-3">
-                    Complaint History
-                  </label>
-                  <div className="space-y-2">
-                    {([
-                      { label: "Any", value: null },
-                      { label: "0 complaints", value: 0 },
-                      { label: "3 or fewer", value: 3 },
-                      { label: "5 or fewer", value: 5 },
-                    ] as { label: string; value: number | null }[]).map((option) => (
-                      <button
-                        key={String(option.value)}
-                        onClick={() => setFilters({ ...filters, maxComplaints: option.value })}
-                        className={`w-full px-4 py-3 rounded-xl text-left font-medium transition-colors ${
-                          filters.maxComplaints === option.value
-                            ? "bg-teal-600 text-white"
-                            : "bg-gray-50 text-gray-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* Filters Footer */}
               <div className="p-4 border-t border-gray-200 shrink-0 space-y-2">
                 <button
-                  onClick={() => setFilters({ maxDistance: 15, facilityTypes: [], maxComplaints: null })}
+                  onClick={() => setFilters({ maxDistance: 15, facilityTypes: [] })}
                   className="w-full py-3 text-gray-600 hover:text-gray-900 font-medium transition-colors"
                 >
                   Reset Filters

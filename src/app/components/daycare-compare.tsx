@@ -3,8 +3,6 @@ import {
   MapPin,
   Users,
   Calendar,
-  ClipboardCheck,
-  AlertCircle,
   Building2,
   Phone,
   ChevronRight,
@@ -56,16 +54,6 @@ const formatDate = (dateString: string | null): string => {
 const formatFacilityType = (type: string): string =>
   FACILITY_TYPE_LABELS[type] ?? type;
 
-const getComplaintStyle = (count: number): string => {
-  if (count === 0) return "text-green-700 font-semibold";
-  if (count <= 2) return "text-amber-700 font-semibold";
-  return "text-red-700 font-semibold";
-};
-
-const getBestComplaintsIndex = (daycares: Daycare[]): number => {
-  const min = Math.min(...daycares.map((d) => d.totalComplaints));
-  return daycares.findIndex((d) => d.totalComplaints === min);
-};
 
 // =============================================================================
 // Sub-Components
@@ -112,7 +100,6 @@ function CompareRow({ label, icon: Icon, values, highlightIndex, renderValue }: 
 // =============================================================================
 
 export function DaycareCompare({ daycares, onClose, onViewDetail }: DaycareCompareProps) {
-  const bestComplaintsIndex = getBestComplaintsIndex(daycares);
 
   return (
     <div
@@ -223,30 +210,6 @@ export function DaycareCompare({ daycares, onClose, onViewDetail }: DaycareCompa
             label="Licensed Since"
             icon={Calendar}
             values={daycares.map((d) => formatDate(d.firstLicensedDate))}
-          />
-
-          <CompareRow
-            label="Last Inspection"
-            icon={ClipboardCheck}
-            values={daycares.map((d) => formatDate(d.lastInspectionDate))}
-          />
-
-          <CompareRow
-            label="Inspections"
-            icon={ClipboardCheck}
-            values={daycares.map((d) => `${d.totalInspections}`)}
-          />
-
-          <CompareRow
-            label="Complaints"
-            icon={AlertCircle}
-            values={daycares.map((d) => `${d.totalComplaints}`)}
-            highlightIndex={bestComplaintsIndex}
-            renderValue={(val, i) => (
-              <span className={`text-sm ${getComplaintStyle(daycares[i].totalComplaints)}`}>
-                {daycares[i].totalComplaints === 0 ? "None" : val}
-              </span>
-            )}
           />
 
           {/* View Details row */}
