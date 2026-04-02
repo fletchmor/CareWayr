@@ -44,3 +44,6 @@ coverage/
 *.tsbuildinfo
 
 CLAUDE.md
+
+docker-compose.yml
+

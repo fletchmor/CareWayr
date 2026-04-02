@@ -6,7 +6,8 @@ const { Pool } = pg;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://carefullycare:carefullycare123@localhost:15432/carefullycare',
   ssl: process.env.PGSSLMODE === 'disable' ? false : process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
-  idleTimeoutMillis: 10000,    // release idle clients before Neon closes them
+  max: 3,                      // keep connection count low to reduce Neon compute hours
+  idleTimeoutMillis: 5000,     // release idle clients quickly
   connectionTimeoutMillis: 5000,
 });
 

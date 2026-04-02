@@ -68,6 +68,7 @@ interface CareTypeOption {
   label: string;
   description: string;
   icon: LucideIcon;
+  imageSrc?: string;
 }
 
 interface DayOption {
@@ -97,6 +98,7 @@ const CARE_TYPE_OPTIONS: CareTypeOption[] = [
     label: "Preschool",
     description: "Early education for ages 3-5",
     icon: GraduationCap,
+    imageSrc: "/preschool.png",
   },
   {
     id: "after-school",
@@ -109,18 +111,21 @@ const CARE_TYPE_OPTIONS: CareTypeOption[] = [
     label: "Before-School Care",
     description: "Early morning care before school",
     icon: Clock,
+    imageSrc: "/morning.png",
   },
   {
     id: "overnight-care",
     label: "Overnight Care",
     description: "Late night programs",
     icon: CalendarDays,
+    imageSrc: "/night.png",
   },
   {
     id: "drop-in",
     label: "Drop-In Care",
     description: "Flexible, as-needed care",
     icon: Users,
+    imageSrc: "/drop-in.png",
   },
 ];
 
@@ -232,13 +237,17 @@ function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
       aria-pressed={isSelected}
     >
       <div className="flex items-start gap-3">
-        <div
-          className={`p-2 rounded-lg ${
-            isSelected ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-600"
-          }`}
-        >
-          <option.icon className="size-5" aria-hidden="true" />
-        </div>
+        {option.imageSrc ? (
+          <img src={option.imageSrc} alt="" className="size-9 object-contain" aria-hidden="true" />
+        ) : (
+          <div
+            className={`p-2 rounded-lg ${
+              isSelected ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-600"
+            }`}
+          >
+            <option.icon className="size-5" aria-hidden="true" />
+          </div>
+        )}
         <div>
           <p className={`font-medium ${isSelected ? "text-teal-900" : "text-gray-900"}`}>
             {option.label}

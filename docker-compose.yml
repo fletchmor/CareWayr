@@ -8,10 +8,9 @@ services:
       POSTGRES_PASSWORD: carefullycare123
       POSTGRES_DB: carefullycare
     ports:
-      - "15432:5432"
+      - "5550:5432"
     volumes:
       - carefullycare_data:/var/lib/postgresql/data
-      - ./database/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U carefullycare -d carefullycare"]
       interval: 10s
@@ -28,15 +27,15 @@ services:
       - .:/app
       - /app/node_modules
     ports:
-      - "3001:3001"
+      - "3005:3005"
     env_file:
-      - .env
+      - .env.local
     environment:
       # Override DATABASE_URL to point at the Docker DB (not Neon)
       DATABASE_URL: postgresql://carefullycare:carefullycare123@db:5432/carefullycare
       # Disable SSL — local PostGIS has no SSL; db.js enables SSL whenever DATABASE_URL is set
       PGSSLMODE: disable
-      PORT: 3001
+      PORT: 3005
     # npm install on first start (node_modules anonymous volume starts empty)
     command: sh -c "npm install && node --watch server/index.js"
     depends_on:
