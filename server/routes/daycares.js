@@ -1,3 +1,5 @@
+import redis from '../redis.js';
+
 export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
   // Search daycares by location
@@ -7,6 +9,15 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
       if (!lat || !lng) {
         return res.status(400).json({ error: 'lat and lng are required' });
+      }
+
+      // Round to 3 decimal places (~100m) for cache key so nearby searches share results
+      const rLat = parseFloat(parseFloat(lat).toFixed(3));
+      const rLng = parseFloat(parseFloat(lng).toFixed(3));
+      const cacheKey = `daycares-${rLat}-${rLng}-${radius}-${state.toUpperCase()}`;
+      const cached = await redis.get(cacheKey);
+      if (cached) {
+        return res.json(cached);
       }
 
       const radiusMeters = parseFloat(radius) * 1609.34;
@@ -76,6 +87,9 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           stateCode: state === 'MN' ? 'MN' : 'CA',
         };
       });
+
+      // Cache for 6 hours — daycare data changes infrequently
+      await redis.set(cacheKey, daycares, { ex: 60 * 60 * 6 });
 
       res.json(daycares);
     } catch (err) {
