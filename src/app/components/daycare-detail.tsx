@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 import { NewsSearch } from "./news-search";
+import { formatDate } from "../utils/facility";
 
 // =============================================================================
 // Types
@@ -78,23 +79,6 @@ const OUTCOME_STYLES: Record<string, { icon: typeof AlertTriangle; colorClass: s
 // =============================================================================
 // Utility Functions
 // =============================================================================
-
-const formatDate = (dateString: string | null): string => {
-  if (!dateString) return "N/A";
-  const parts = dateString.split("/");
-  if (parts.length === 3) {
-    const [month, day, year] = parts;
-    const fullYear = year.length === 2 ? (parseInt(year) > 50 ? `19${year}` : `20${year}`) : year;
-    return new Date(`${fullYear}-${month}-${day}`).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  }
-  return dateString;
-};
-
-
 
 const getOutcomeStyle = (outcome: Report["outcome"]) => {
   if (!outcome) return null;
@@ -313,6 +297,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [travelLoading, setTravelLoading] = useState(false);
   const [hours, setHours] = useState<string | null>(daycare.hours || null);
   const [hoursLoading, setHoursLoading] = useState(false);
+  const [hoursError, setHoursError] = useState(false);
 
   useEffect(() => {
     if (daycare.facilityNumber) {
@@ -340,15 +325,15 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   }, [daycare.lat, daycare.lng, userLocation?.lat, userLocation?.lng]);
 
   useEffect(() => {
-    if (daycare.hours || !daycare.id) return;
+    if (daycare.hours || !daycare.id || hoursError) return;
     setHoursLoading(true);
     const stateParam = daycare.stateCode ? `?state=${daycare.stateCode}` : '';
     fetch(`${API_URL}/api/daycares/${daycare.id}/hours${stateParam}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (data?.hours) setHours(data.hours); })
-      .catch(() => {})
+      .catch(() => { setHoursError(true); })
       .finally(() => setHoursLoading(false));
-  }, [daycare.id, daycare.hours, daycare.stateCode]);
+  }, [daycare.id, daycare.hours, daycare.stateCode, hoursError]);
 
   const fetchReports = async () => {
     if (!daycare.facilityNumber) return;

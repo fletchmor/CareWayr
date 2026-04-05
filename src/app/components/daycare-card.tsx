@@ -1,5 +1,6 @@
 import { MapPin, ChevronRight, Check, Navigation } from "lucide-react";
 import { compressHours } from "../utils/hours";
+import { formatFacilityType, getFacilityTypeStyle } from "../utils/facility";
 
 // =============================================================================
 // Types
@@ -40,42 +41,8 @@ interface DaycareCardProps {
 }
 
 // =============================================================================
-// Constants
-// =============================================================================
-
-const FACILITY_TYPE_LABELS: Record<string, string> = {
-  "INFANT CENTER": "Infant Center",
-  "DAY CARE CENTER": "Childcare Center",
-  "PRESCHOOL": "Preschool",
-  "SCHOOL AGE DAY CARE CENTER": "School Age Center",
-};
-
-const FACILITY_TYPE_STYLES: Record<string, string> = {
-  infant: "bg-pink-100 text-pink-700",
-  preschool: "bg-purple-100 text-purple-700",
-  school: "bg-blue-100 text-blue-700",
-  default: "bg-teal-100 text-teal-700",
-};
-
-// =============================================================================
 // Utility Functions
 // =============================================================================
-
-/** Formats raw facility type from database to display label */
-const formatFacilityType = (type: string): string => {
-  return FACILITY_TYPE_LABELS[type] ?? type;
-};
-
-/** Returns appropriate style classes based on facility type */
-const getFacilityTypeStyle = (type: string): string => {
-  const typeLower = type.toLowerCase();
-
-  if (typeLower.includes("infant")) return FACILITY_TYPE_STYLES.infant;
-  if (typeLower.includes("preschool")) return FACILITY_TYPE_STYLES.preschool;
-  if (typeLower.includes("school")) return FACILITY_TYPE_STYLES.school;
-
-  return FACILITY_TYPE_STYLES.default;
-};
 
 /** Returns card border/shadow styles based on state */
 const getCardStyles = (isCompared: boolean, isSelected: boolean, isPinned: boolean): string => {

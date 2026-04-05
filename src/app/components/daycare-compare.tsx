@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 import { compressHours } from "../utils/hours";
+import { formatFacilityType, formatDate } from "../utils/facility";
 
 // =============================================================================
 // Types
@@ -20,39 +21,6 @@ interface DaycareCompareProps {
   onClose: () => void;
   onViewDetail: (daycare: Daycare) => void;
 }
-
-// =============================================================================
-// Constants
-// =============================================================================
-
-const FACILITY_TYPE_LABELS: Record<string, string> = {
-  "INFANT CENTER": "Infant Center",
-  "DAY CARE CENTER": "Childcare Center",
-  "PRESCHOOL": "Preschool",
-  "SCHOOL AGE DAY CARE CENTER": "School Age Center",
-};
-
-// =============================================================================
-// Utility Functions
-// =============================================================================
-
-const formatDate = (dateString: string | null): string => {
-  if (!dateString) return "N/A";
-  const parts = dateString.split("/");
-  if (parts.length === 3) {
-    const [month, day, year] = parts;
-    const fullYear = year.length === 2 ? (parseInt(year) > 50 ? `19${year}` : `20${year}`) : year;
-    return new Date(`${fullYear}-${month}-${day}`).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  }
-  return dateString;
-};
-
-const formatFacilityType = (type: string): string =>
-  FACILITY_TYPE_LABELS[type] ?? type;
 
 
 // =============================================================================
@@ -209,7 +177,7 @@ export function DaycareCompare({ daycares, onClose, onViewDetail }: DaycareCompa
           <CompareRow
             label="Licensed Since"
             icon={Calendar}
-            values={daycares.map((d) => formatDate(d.firstLicensedDate))}
+            values={daycares.map((d) => formatDate(d.firstLicensedDate, "short"))}
           />
 
           {/* View Details row */}

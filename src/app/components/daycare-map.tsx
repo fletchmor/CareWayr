@@ -212,7 +212,6 @@ interface MapControllerProps {
   userLocation: { lat: number; lng: number };
   routePolyline?: string | null;
   commutePolyline?: string | null;
-  userLocations?: Array<{ lat: number; lng: number; name: string }>;
 }
 
 function MapClickHandler({ onClick }: { onClick?: () => void }) {
@@ -421,7 +420,7 @@ export function DaycareMap({
       <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
-      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} userLocations={userLocations} />
+      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} />
       <MapClickHandler onClick={onMapClick} />
 
       {/* Commute corridor polyline (home → work) */}

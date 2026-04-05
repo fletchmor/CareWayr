@@ -326,6 +326,11 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
 
         {!loading && hasSearched && results && (
           <>
+            {results.error && (
+              <div className="text-sm text-red-600 bg-red-50 rounded-lg p-3 mb-3">
+                {results.error}
+              </div>
+            )}
             {results.totalResults === 0 ? (
               <NoResultsMessage note={results.note} />
             ) : (

@@ -238,10 +238,9 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
 interface HowItWorksCardProps {
   item: HowItWorksStep;
   index: number;
-  isLast: boolean;
 }
 
-function HowItWorksCard({ item, index, isLast }: HowItWorksCardProps) {
+function HowItWorksCard({ item, index }: HowItWorksCardProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -257,11 +256,6 @@ function HowItWorksCard({ item, index, isLast }: HowItWorksCardProps) {
         <h3 className="text-xl font-semibold text-gray-900 mb-3">{item.title}</h3>
         <p className="text-gray-600">{item.description}</p>
       </div>
-      {!isLast && (
-        <div className="hidden md:block absolute top-1/2 -right-4 transform -translate-y-1/2">
-          <ArrowRight className="size-8 text-gray-300" aria-hidden="true" />
-        </div>
-      )}
     </motion.div>
   );
 }
@@ -274,11 +268,11 @@ interface FooterLinkGroupProps {
 function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
   return (
     <div>
-      <h4 className="font-semibold mb-4">{title}</h4>
-      <ul className="space-y-2 text-gray-400">
+      <h4 className="font-semibold mb-4 text-gray-900">{title}</h4>
+      <ul className="space-y-2 text-gray-500">
         {links.map((link) => (
           <li key={link.label}>
-            <a href={link.href} className="hover:text-white transition-colors">
+            <a href={link.href} className="hover:text-gray-900 transition-colors">
               {link.label}
             </a>
           </li>
@@ -596,7 +590,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
                 key={item.step}
                 item={item}
                 index={index}
-                isLast={index === HOW_IT_WORKS_STEPS.length - 1}
               />
             ))}
           </div>
@@ -688,25 +681,25 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8">
+      <footer className="bg-white border-t border-gray-200 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <img src="/logo.png" alt="" className="h-10 w-auto rounded-lg" aria-hidden="true" />
                 <span className="text-xl font-semibold">
-                  <span className="text-teal-400">Care</span>
-                  <span className="text-orange-400">Wayr</span>
+                  <span className="text-teal-600">Care</span>
+                  <span className="text-orange-500">Wayr</span>
                 </span>
               </div>
-              <p className="text-gray-400">Helping families find quality childcare in California and Minnesota.</p>
+              <p className="text-gray-500">Helping families find quality childcare in California and Minnesota.</p>
             </div>
             <FooterLinkGroup title="Product" links={FOOTER_LINKS.product} />
             <FooterLinkGroup title="Company" links={FOOTER_LINKS.company} />
             <FooterLinkGroup title="Support" links={FOOTER_LINKS.support} />
           </div>
-          <div className="border-t border-gray-800 pt-8 text-center text-gray-400 space-y-2">
-            <p className="text-xs text-gray-500 max-w-2xl mx-auto">
+          <div className="border-t border-gray-200 pt-8 text-center text-gray-500 space-y-2">
+            <p className="text-xs text-gray-400 max-w-2xl mx-auto">
               CareWayr is intended as a supplemental resource to help families explore childcare options. It is not a replacement for a parent's own due diligence.
             </p>
             <p>&copy; {new Date().getFullYear()} CareWayr. All rights reserved.</p>

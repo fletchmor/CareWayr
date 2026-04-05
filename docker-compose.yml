@@ -36,6 +36,7 @@ services:
       # Disable SSL — local PostGIS has no SSL; db.js enables SSL whenever DATABASE_URL is set
       PGSSLMODE: disable
       PORT: 3005
+      
     # npm install on first start (node_modules anonymous volume starts empty)
     command: sh -c "npm install && node --watch server/index.js"
     depends_on:

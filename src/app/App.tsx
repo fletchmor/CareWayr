@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints, CheckCheck } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
@@ -39,6 +39,28 @@ const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
   "overnight-care": [], // no specific DB type mapping
   "drop-in":        [], // no specific DB type mapping
 };
+
+interface MapToggleButtonProps {
+  active: boolean;
+  activeClass: string;
+  icon: ReactNode;
+  label: string;
+  title: string;
+  onClick: () => void;
+}
+
+function MapToggleButton({ active, activeClass, icon, label, title, onClick }: MapToggleButtonProps) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${active ? activeClass : "bg-gray-100 text-gray-500"}`}
+      title={title}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>("landing");
@@ -238,24 +260,19 @@ export default function App() {
   }, [pinnedDaycare?.id, userLocation.lat, userLocation.lng]);
 
   // Filter daycares by search query and type (client-side filtering)
-  const filteredDaycares = daycares.filter(daycare => {
-    // Search filter
+  const filteredDaycares = useMemo(() => daycares.filter(daycare => {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      const matchesSearch = daycare.name.toLowerCase().includes(query) ||
-        daycare.address.toLowerCase().includes(query);
-      if (!matchesSearch) return false;
-    }
-
-    // Facility type filter (skip centers with no type data rather than hiding them)
-    if (filters.facilityTypes.length > 0 && daycare.facilityType) {
-      if (!filters.facilityTypes.includes(daycare.facilityType)) {
+      if (!daycare.name.toLowerCase().includes(query) && !daycare.address.toLowerCase().includes(query)) {
         return false;
       }
     }
-
+    // Facility type filter (skip centers with no type data rather than hiding them)
+    if (filters.facilityTypes.length > 0 && daycare.facilityType) {
+      if (!filters.facilityTypes.includes(daycare.facilityType)) return false;
+    }
     return true;
-  });
+  }), [daycares, searchQuery, filters.facilityTypes]);
 
   // Toggle daycare comparison (max 3)
   const toggleCompare = (daycare: Daycare) => {
@@ -675,42 +692,9 @@ export default function App() {
               />
               {/* Map Pin Toggle Controls */}
               <div className="absolute top-4 right-4 bg-white rounded-xl shadow-lg p-2 z-[1000] flex gap-2">
-                <button
-                  onClick={() => setShowDaycarePins(!showDaycarePins)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    showDaycarePins
-                      ? "bg-teal-100 text-teal-700"
-                      : "bg-gray-100 text-gray-500"
-                  }`}
-                  title="Toggle daycare pins"
-                >
-                  <Baby className="size-4" />
-                  Childcare Centers
-                </button>
-                <button
-                  onClick={() => setShowWorkplacePins(!showWorkplacePins)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    showWorkplacePins
-                      ? "bg-purple-100 text-purple-700"
-                      : "bg-gray-100 text-gray-500"
-                  }`}
-                  title="Toggle workplace pins"
-                >
-                  <Building2 className="size-4" />
-                  Workplaces
-                </button>
-                <button
-                  onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    showEmployerBenefitsPins
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-500"
-                  }`}
-                  title="Toggle employer childcare benefits"
-                >
-                  <CheckCheck className="size-4" />
-                  Employer Benefits
-                </button>
+                <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<Baby className="size-4" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
+                <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<Building2 className="size-4" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
+                <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-green-100 text-green-700" icon={<CheckCheck className="size-4" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
               </div>
               {/* Pinned daycare info box */}
               {pinnedDaycare && (

@@ -212,29 +212,4 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
     }
   });
 
-  // Update facility hours in database
-  app.post('/api/daycares/:id/hours', async (req, res) => {
-    try {
-      const { id } = req.params;
-      const { hours } = req.body;
-
-      if (!hours) {
-        return res.status(400).json({ error: 'hours are required' });
-      }
-
-      const result = await pool.query(
-        `UPDATE app.care_centers SET facility_hours = $1 WHERE objectid = $2`,
-        [hours, parseInt(id)]
-      );
-
-      if (result.rowCount === 0) {
-        return res.status(404).json({ error: 'Daycare not found' });
-      }
-
-      res.json({ success: true, message: 'Hours updated', id: id, hours: hours });
-    } catch (err) {
-      console.error('Error updating hours:', err);
-      res.status(500).json({ error: err.message });
-    }
-  });
 }

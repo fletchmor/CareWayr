@@ -26,7 +26,8 @@ export default function distanceRoutes(app) {
         return res.status(400).json({ error: 'originLat, originLng, destLat, destLng are required' });
       }
 
-      const cacheKey = `${originLat}-${originLng}-${destLat}-${destLng}`;
+      const r = (n) => parseFloat(parseFloat(n).toFixed(4));
+      const cacheKey = `${r(originLat)}-${r(originLng)}-${r(destLat)}-${r(destLng)}`;
       const checkCache = await redis.get(cacheKey);
       if (checkCache) {
         return res.json(checkCache);
