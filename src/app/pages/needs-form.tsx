@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowRight,
@@ -105,6 +105,7 @@ const CARE_TYPE_OPTIONS: CareTypeOption[] = [
     label: "After-School Care",
     description: "Care after school hours",
     icon: Clock,
+    imageSrc: "/after-school.png",
   },
   {
     id: "before-school",
@@ -371,13 +372,20 @@ function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProp
   );
 }
 
+interface Suggestion {
+  label: string;
+  lat: number;
+  lng: number;
+  state: string;
+}
+
 interface LocationRowProps {
   entry: LocationEntry;
   showName: boolean;
   canRemove: boolean;
-  onNameChange: (id: string, name: string) => void;
   onInputChange: (id: string, input: string) => void;
   onSearch: (id: string, address: string) => void;
+  onSuggestionSelect: (id: string, suggestion: Suggestion) => void;
   onUseCurrentLocation: (id: string) => void;
   onRemove: (id: string) => void;
 }
@@ -386,13 +394,43 @@ function LocationRow({
   entry,
   showName,
   canRemove,
-  onNameChange,
   onInputChange,
   onSearch,
+  onSuggestionSelect,
   onUseCurrentLocation,
   onRemove,
 }: LocationRowProps) {
   const LocationIcon = entry.name === "Work" ? Briefcase : Home;
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // Debounced suggestion fetch
+  const fetchSuggestions = useCallback((value: string) => {
+    if (value.trim().length < 2) { setSuggestions([]); return; }
+    fetch(`${API_URL}/api/geocode/suggest?q=${encodeURIComponent(value)}`)
+      .then(r => r.ok ? r.json() : [])
+      .then(data => { setSuggestions(data); setShowSuggestions(data.length > 0); })
+      .catch(() => setSuggestions([]));
+  }, []);
+
+  useEffect(() => {
+    if (entry.resolved) { setSuggestions([]); setShowSuggestions(false); return; }
+    const timer = setTimeout(() => fetchSuggestions(entry.input), 500);
+    return () => clearTimeout(timer);
+  }, [entry.input, entry.resolved, fetchSuggestions]);
+
   return (
     <div className="space-y-3">
       {showName && (
@@ -414,27 +452,56 @@ function LocationRow({
           )}
         </div>
       )}
-      <div className="flex gap-2">
-        <input
-          type="text"
-          value={entry.input}
-          onChange={(e) => onInputChange(entry.id, e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
-            }
-          }}
-          placeholder="e.g. San Diego, CA · 94102 · Minneapolis, MN"
-          className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-        />
+      <div ref={containerRef} className="relative flex gap-2">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={entry.input}
+            onChange={(e) => {
+              onInputChange(entry.id, e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                setShowSuggestions(false);
+                if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
+              }
+              if (e.key === "Escape") setShowSuggestions(false);
+            }}
+            onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
+            placeholder="e.g. San Diego, CA · 94102 · Minneapolis, MN"
+            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+          />
+          {showSuggestions && suggestions.length > 0 && (
+            <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+              {suggestions.map((s, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault(); // keep focus on input until selection
+                      onInputChange(entry.id, s.label);
+                      onSuggestionSelect(entry.id, s);
+                      setShowSuggestions(false);
+                    }}
+                    className="w-full text-left px-4 py-3 text-sm text-gray-800 hover:bg-teal-50 flex items-start gap-2 border-b border-gray-100 last:border-0"
+                  >
+                    <MapPin className="size-4 text-teal-500 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span className="line-clamp-2">{s.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => {
+            setShowSuggestions(false);
             if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
           }}
           disabled={entry.loading || !entry.input.trim()}
-          className="px-5 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+          className="px-5 py-3 bg-teal-600 text-white rounded-xl font-medium hover:bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2 shrink-0"
         >
           {entry.loading ? (
             <Loader2 className="size-5 animate-spin" />
@@ -691,9 +758,13 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
                       entry={entry}
                       showName={locations.length > 1}
                       canRemove={entry.name === "Work"}
-                      onNameChange={(id, name) => updateLocation(id, { name })}
                       onInputChange={(id, input) => updateLocation(id, { input, resolved: null })}
                       onSearch={geocodeEntry}
+                      onSuggestionSelect={(id, s) => updateLocation(id, {
+                        input: s.label,
+                        resolved: { lat: s.lat, lng: s.lng, label: s.label, state: s.state },
+                        error: null,
+                      })}
                       onUseCurrentLocation={useCurrentLocationFor}
                       onRemove={removeLocation}
                     />

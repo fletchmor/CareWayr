@@ -7,6 +7,55 @@ const SUPPORTED_STATES = ['California', 'Minnesota'];
 const STATE_ABBR = { California: 'CA', Minnesota: 'MN' };
 
 export default function geocodeRoutes(app) {
+  // Autocomplete suggestions (must be mounted before /api/geocode to avoid :id conflict)
+  app.get('/api/geocode/suggest', async (req, res) => {
+    try {
+      const { q } = req.query;
+      if (!q || q.trim().length < 2) return res.json([]);
+
+      const cacheKey = `suggest-${q.toLowerCase().trim()}`;
+      const cached = await redis.get(cacheKey);
+      if (cached) return res.json(cached);
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 4000);
+
+      const search = async (query) => {
+        try {
+          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=3&countrycodes=us`;
+          const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: controller.signal });
+          return r.ok ? r.json() : [];
+        } catch {
+          return [];
+        }
+      };
+
+      const alreadyHasState = /\b(california|ca|minnesota|mn)\b/i.test(q);
+      const [caResults, mnResults] = alreadyHasState
+        ? [await search(q), []]
+        : await Promise.all([search(`${q}, California`), search(`${q}, Minnesota`)]);
+
+      clearTimeout(timeout);
+
+      const seen = new Set();
+      const suggestions = [...caResults, ...mnResults]
+        .filter(r => SUPPORTED_STATES.includes(r.address?.state))
+        .filter(r => { if (seen.has(r.display_name)) return false; seen.add(r.display_name); return true; })
+        .slice(0, 5)
+        .map(r => ({
+          label: r.display_name,
+          lat: parseFloat(r.lat),
+          lng: parseFloat(r.lon),
+          state: STATE_ABBR[r.address?.state],
+        }));
+
+      await redis.set(cacheKey, suggestions, { ex: 60 * 60 });
+      res.json(suggestions);
+    } catch {
+      res.json([]);
+    }
+  });
+
   app.get('/api/geocode', async (req, res) => {
     try {
       const { address } = req.query;
