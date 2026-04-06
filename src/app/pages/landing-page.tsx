@@ -456,7 +456,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
   const features = getFeatures(() => setShowLocateInfo(true), onConcierge, onTrust, onEmployerBenefits);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
+    <div className="min-h-screen bg-teal-50">
       <LocateInfoModal isOpen={showLocateInfo} onClose={() => setShowLocateInfo(false)} />
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white backdrop-blur-md border-b border-gray-200 shadow-sm pt-safe">
@@ -528,7 +528,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
       </section>
 
       {/* Mission Statement Section */}
-      <section className="py-12 bg-teal-50 border-y border-teal-100">
+      <section className="py-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.p
             {...ANIMATION_VARIANTS.fadeInUp}
@@ -568,7 +568,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
       </section>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8 bg-teal-50">
+      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <motion.div
             {...ANIMATION_VARIANTS.fadeInUp}
