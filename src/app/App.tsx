@@ -399,9 +399,9 @@ export default function App() {
   const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-screen-ios flex flex-col bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm shrink-0">
+      <header className="bg-white border-b border-gray-200 shadow-sm shrink-0 pt-safe">
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
             <button
@@ -608,7 +608,7 @@ export default function App() {
           )}
 
           {/* Results List */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto p-4 pb-safe space-y-3">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <Loader2 className="size-8 text-teal-600 animate-spin mb-4" />
