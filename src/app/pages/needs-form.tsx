@@ -350,12 +350,13 @@ function StartDateButton({ option, isSelected, onSelect }: StartDateButtonProps)
 
 interface FormSectionProps {
   icon: LucideIcon;
+  imgSrc?: string;
   title: string;
   children: React.ReactNode;
   delay?: number;
 }
 
-function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProps) {
+function FormSection({ icon: Icon, imgSrc, title, children, delay = 0 }: FormSectionProps) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 20 }}
@@ -364,7 +365,11 @@ function FormSection({ icon: Icon, title, children, delay = 0 }: FormSectionProp
       className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
     >
       <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-        <Icon className="size-5 text-teal-600" aria-hidden="true" />
+        {imgSrc ? (
+          <img src={imgSrc} alt="" aria-hidden="true" className="size-5 object-contain mix-blend-multiply" />
+        ) : (
+          <Icon className="size-5 text-teal-600" aria-hidden="true" />
+        )}
         {title}
       </h2>
       {children}
@@ -744,7 +749,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
 
           <form onSubmit={handleSubmit} className="space-y-10">
             {/* Location Section */}
-            <FormSection icon={MapPin} title="Your Location" delay={0.05}>
+            <FormSection icon={MapPin} imgSrc="/orange-pin.png" title="Your Location" delay={0.05}>
               <p className="text-gray-600 mb-4">
                 {locations.length === 1
                   ? "Enter your home address to find nearby daycares, or add your work address to search along your commute."
@@ -786,6 +791,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             {/* Children Section */}
             <FormSection
               icon={Baby}
+              imgSrc="/updated-baby.png"
               title="Children Needing Care"
               delay={0.1}
             >

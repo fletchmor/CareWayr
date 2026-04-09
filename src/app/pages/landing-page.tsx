@@ -5,10 +5,6 @@ import {
   Heart,
   ArrowRight,
   Building2,
-  SlidersHorizontal,
-  Calendar,
-  ShieldCheck,
-  Newspaper,
   X,
   LucideIcon,
 } from "lucide-react";
@@ -26,7 +22,7 @@ interface LandingPageProps {
 }
 
 interface Feature {
-  icon: LucideIcon;
+  imgSrc: string;
   title: string;
   description: string;
   action?: () => void;
@@ -108,48 +104,48 @@ const getFeatures = (
   onEmployerBenefits?: () => void,
 ): Feature[] => [
   {
-    icon: MapPin,
+    imgSrc: "/orange-pin.png",
     title: "Locate!",
     description: "Find licensed childcare centers near your home, your workplace, or anywhere along your commute.",
     action: onLocate,
     actionLabel: "See map legend",
-    color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-600", actionText: "text-teal-600 group-hover:text-teal-700" },
+    color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
   },
   {
-    icon: SlidersHorizontal,
+    imgSrc: "/hamburger.png",
     title: "Filter!",
     description: "Search by age group, hours, price, public assistance acceptance, and inspection history.",
-    color: { iconBg: "bg-blue-100", iconText: "text-blue-600", hoverBg: "group-hover:bg-blue-600", actionText: "text-blue-600 group-hover:text-blue-700" },
+    color: { iconBg: "bg-gray-100", iconText: "text-gray-700", hoverBg: "group-hover:bg-gray-200", actionText: "text-gray-700 group-hover:text-gray-800" },
   },
   {
-    icon: Calendar,
-    title: "Schedule!",
-    description: "Request tours and connect directly with childcare centers — all from one place.",
-    action: onConcierge,
-    actionLabel: "Go to concierge",
-    color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-500", actionText: "text-orange-500 group-hover:text-orange-600" },
-  },
-  {
-    icon: ShieldCheck,
-    title: "Verify!",
-    description: "Access state inspection results, violation history, and licensing status for every center.",
-    color: { iconBg: "bg-green-100", iconText: "text-green-600", hoverBg: "group-hover:bg-green-600", actionText: "text-green-600 group-hover:text-green-700" },
-  },
-  {
-    icon: Newspaper,
-    title: "Trust!",
-    description: "Stay informed with publicly available news and incident reports — so you can choose with confidence.",
-    action: onTrust,
-    actionLabel: "Search news",
-    color: { iconBg: "bg-violet-100", iconText: "text-violet-600", hoverBg: "group-hover:bg-violet-600", actionText: "text-violet-600 group-hover:text-violet-700" },
-  },
-  {
-    icon: Building2,
+    imgSrc: "/businesses-benefits.png",
     title: "Benefit!",
     description: "See if your employer offers childcare benefits — on-site daycare, backup care, stipends, and more.",
     action: onEmployerBenefits,
     actionLabel: "Search employer benefits",
-    color: { iconBg: "bg-purple-100", iconText: "text-purple-500", hoverBg: "group-hover:bg-purple-600", actionText: "text-purple-500 group-hover:text-purple-600" },
+    color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-200", actionText: "text-teal-600 group-hover:text-teal-700" },
+  },
+  {
+    imgSrc: "/orange-news.png",
+    title: "Trust!",
+    description: "Stay informed with publicly available news and incident reports — so you can choose with confidence.",
+    action: onTrust,
+    actionLabel: "Search news",
+    color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
+  },
+  {
+    imgSrc: "/exclaim-heart.png",
+    title: "Verify!",
+    description: "Access state inspection results, violation history, and licensing status for every center.",
+    color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-200", actionText: "text-teal-600 group-hover:text-teal-700" },
+  },
+  {
+    imgSrc: "/orange-phone.png",
+    title: "Schedule!",
+    description: "Request tours and connect directly with childcare centers — all from one place.",
+    action: onConcierge,
+    actionLabel: "Go to concierge",
+    color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
   },
 ];
 
@@ -202,7 +198,7 @@ interface FeatureCardProps {
 
 function FeatureCard({ feature, index }: FeatureCardProps) {
   const CardWrapper = feature.action ? "button" : "div";
-  const { iconBg, iconText, hoverBg } = feature.color;
+  const { iconBg, hoverBg } = feature.color;
 
   return (
     <motion.div
@@ -218,9 +214,11 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
         }`}
       >
         <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors ${iconBg} ${hoverBg}`}>
-          <feature.icon
-            className={`size-6 group-hover:text-white transition-colors ${iconText}`}
+          <img
+            src={feature.imgSrc}
+            alt=""
             aria-hidden="true"
+            className="w-7 h-7 object-contain mix-blend-multiply"
           />
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
@@ -491,7 +489,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
                 Find Your <span className="text-teal-600"> Way </span> to the Right Childcare
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Search licensed childcare centers, close to home, close to work, access inspection records, violation history, and employer benefit matching in one place.
+                CareWayr helps every family find safe, reliable childcare through objective data, transparent information, and a platform with everything in one place.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
@@ -502,12 +500,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
                   Find Childcare
                   <ArrowRight className="size-5" aria-hidden="true" />
                 </button>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 bg-white text-gray-700 px-8 py-4 rounded-xl font-semibold text-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all"
-                >
-                  Learn More
-                </a>
               </div>
             </motion.div>
             <motion.div
@@ -527,20 +519,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
         </div>
       </section>
 
-      {/* Mission Statement Section */}
-      <section className="py-12">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.p
-            {...ANIMATION_VARIANTS.fadeInUp}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-xl sm:text-2xl text-gray-700 text-center leading-relaxed font-medium"
-          >
-            CareWayr provides access to quality childcare information. Everyone has access regardless of income, work schedule, or zip code.
-          </motion.p>
-        </div>
-      </section>
 
       {/* Features Section */}
       <section id="features" className="py-20 px-4 sm:px-6 lg:px-8">
@@ -578,10 +556,10 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             className="text-center mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              Find your Way to the Right Childcare
+              3 Simple Steps
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Three steps. Every licensed center in our database. All the information you need.
+              Lead to licensed childcare centers that meet your needs.
             </p>
           </motion.div>
           <div className="grid md:grid-cols-3 gap-8">
@@ -596,7 +574,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
         </div>
       </section>
 
-      {/* Our Mission Section */}
+      {/* Our Story Section */}
       <section id="mission" className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <motion.div
@@ -604,13 +582,13 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="flex items-center justify-between mb-12"
+            className="relative flex items-center justify-center mb-12"
           >
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900">Our Mission</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 text-center">Our Story</h2>
             <button
               type="button"
               onClick={onAbout}
-              className="text-teal-600 hover:text-teal-700 font-medium transition-colors flex items-center gap-1"
+              className="absolute right-0 text-teal-600 hover:text-teal-700 font-medium transition-colors flex items-center gap-1"
             >
               About Us <ArrowRight className="size-4" aria-hidden="true" />
             </button>
@@ -623,22 +601,22 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             className="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-gray-100"
           >
             <div className="prose prose-lg max-w-none text-gray-600">
-              <p className="mb-6 leading-relaxed">
+              <p className="mb-6 leading-relaxed text-center">
                 The idea for CareWayr was originally conceived in 2014 after reading an
                 article about a mom who, for just one day, decided to leave her daughter in a park
                 to play while she worked her shift at a fast food restaurant.
               </p>
-              <p className="mb-6 leading-relaxed">
+              <p className="mb-6 leading-relaxed text-center">
                 The idea that a mother couldn't have her child in reliable child care for a variety
                 of reasons struck us as a painful reality for so many parents.
               </p>
-              <p className="mb-6 leading-relaxed">
+              <p className="mb-6 leading-relaxed text-center">
                 We thought about the process every parent goes through to find child care, the time
                 it took, the multiple site visits, the arrangements, the location, making sure
                 diapers were there every week. For a parent of limited means and limited time, this
                 can certainly be overwhelming.
               </p>
-              <p className="text-gray-900 font-medium text-xl leading-relaxed">
+              <p className="text-gray-900 font-medium text-xl leading-relaxed text-center">
                 CareWayr was born to provide a resource to carefully select full care services
                 for parents and children, especially those who have difficulty accessing services.
               </p>
