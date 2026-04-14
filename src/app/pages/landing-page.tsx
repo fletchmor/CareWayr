@@ -4,7 +4,6 @@ import {
   MapPin,
   Heart,
   ArrowRight,
-  Building2,
   X,
   LucideIcon,
 } from "lucide-react";
@@ -25,6 +24,7 @@ interface Feature {
   imgSrc: string;
   title: string;
   description: string;
+  hoverStat: string;
   action?: () => void;
   actionLabel?: string;
   color: {
@@ -107,6 +107,7 @@ const getFeatures = (
     imgSrc: "/orange-pin.png",
     title: "Locate!",
     description: "Find licensed childcare centers near your home, your workplace, or anywhere along your commute.",
+    hoverStat: "51% of Americans live in a childcare desert. CareWayr maps every licensed center — so you can see what's actually near you.",
     action: onLocate,
     actionLabel: "See map legend",
     color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
@@ -115,12 +116,14 @@ const getFeatures = (
     imgSrc: "/hamburger.png",
     title: "Filter!",
     description: "Search by age group, hours, price, public assistance acceptance, and inspection history.",
+    hoverStat: "66% of parents say it's hard to find childcare that fits their specific needs. Now you can filter for exactly what matters to you.",
     color: { iconBg: "bg-gray-100", iconText: "text-gray-700", hoverBg: "group-hover:bg-gray-200", actionText: "text-gray-700 group-hover:text-gray-800" },
   },
   {
     imgSrc: "/businesses-benefits.png",
     title: "Benefit!",
     description: "See if your employer offers childcare benefits — on-site daycare, backup care, stipends, and more.",
+    hoverStat: "Most parents don't know which centers near them accept employer childcare benefits. CareWayr puts that on the map for you.",
     action: onEmployerBenefits,
     actionLabel: "Search employer benefits",
     color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-200", actionText: "text-teal-600 group-hover:text-teal-700" },
@@ -129,6 +132,7 @@ const getFeatures = (
     imgSrc: "/orange-news.png",
     title: "Trust!",
     description: "Stay informed with publicly available news and incident reports — so you can choose with confidence.",
+    hoverStat: "Not every incident makes the news. CareWayr surfaces publicly available reports so you have the full picture — not just the highlights.",
     action: onTrust,
     actionLabel: "Search news",
     color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
@@ -137,12 +141,14 @@ const getFeatures = (
     imgSrc: "/exclaim-heart.png",
     title: "Verify!",
     description: "Access state inspection results, violation history, and licensing status for every center.",
+    hoverStat: "Inspection records exist but are buried across state websites and PDFs. We pull them together in one place.",
     color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-200", actionText: "text-teal-600 group-hover:text-teal-700" },
   },
   {
     imgSrc: "/orange-phone.png",
     title: "Schedule!",
     description: "Request tours and connect directly with childcare centers — all from one place.",
+    hoverStat: "Center hours overlap with work hours. CareWayr's concierge schedules tours so you don't have to choose.",
     action: onConcierge,
     actionLabel: "Go to concierge",
     color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
@@ -197,8 +203,7 @@ interface FeatureCardProps {
 }
 
 function FeatureCard({ feature, index }: FeatureCardProps) {
-  const CardWrapper = feature.action ? "button" : "div";
-  const { iconBg, hoverBg } = feature.color;
+  const { iconBg, actionText } = feature.color;
 
   return (
     <motion.div
@@ -206,29 +211,41 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: index * 0.1 }}
+      className="[perspective:1000px] h-full"
     >
-      <CardWrapper
-        onClick={feature.action}
-        className={`bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all group text-left w-full h-full ${
-          feature.action ? "cursor-pointer" : ""
-        }`}
-      >
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors ${iconBg} ${hoverBg}`}>
-          <img
-            src={feature.imgSrc}
-            alt=""
-            aria-hidden="true"
-            className="w-7 h-7 object-contain mix-blend-multiply"
-          />
+      {/* Static hover trigger — doesn't move, so hit area stays stable */}
+      <div className="group h-full">
+        {/* Flip container */}
+        <div className="relative h-full [transform-style:preserve-3d] transition-transform duration-500 group-hover:[transform:rotateY(180deg)]">
+          {/* Front face */}
+          <div
+            className={`h-full bg-white rounded-2xl p-6 shadow-sm border border-gray-100 [backface-visibility:hidden] text-left${
+              feature.action ? " cursor-pointer" : ""
+            }`}
+            onClick={feature.action}
+          >
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${iconBg}`}>
+              <img
+                src={feature.imgSrc}
+                alt=""
+                aria-hidden="true"
+                className="w-7 h-7 object-contain mix-blend-multiply"
+              />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
+            <p className="text-gray-600">{feature.description}</p>
+            {feature.action && feature.actionLabel && (
+              <span className={`inline-flex items-center gap-1 mt-3 text-sm font-medium ${actionText}`}>
+                {feature.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
+              </span>
+            )}
+          </div>
+          {/* Back face */}
+          <div className="absolute inset-0 bg-teal-600 rounded-2xl p-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)] flex flex-col items-center justify-center text-center">
+            <p className="text-white text-base font-medium leading-relaxed">{feature.hoverStat}</p>
+          </div>
         </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
-        <p className="text-gray-600">{feature.description}</p>
-        {feature.action && feature.actionLabel && (
-          <span className={`inline-flex items-center gap-1 mt-3 text-sm font-medium transition-colors ${feature.color.actionText}`}>
-            {feature.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
-          </span>
-        )}
-      </CardWrapper>
+      </div>
     </motion.div>
   );
 }
