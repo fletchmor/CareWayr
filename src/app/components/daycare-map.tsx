@@ -101,6 +101,30 @@ const TILE_LAYER_ATTRIBUTION =
 // Map Icons
 // =============================================================================
 
+// Builds an SVG map pin with a raster image inside the pin head
+const makePinHtmlWithImage = (
+  bgColor: string,
+  borderColor: string,
+  imgSrc: string,
+  scale = 1
+) => {
+  const w = Math.round(30 * scale);
+  const h = Math.round(42 * scale);
+  return `<div style="width:${w}px;height:${h}px;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.32));">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 30 42">
+      <defs>
+        <clipPath id="pin-img-clip">
+          <circle cx="15" cy="14" r="12"/>
+        </clipPath>
+      </defs>
+      <path d="M15,1 C7.3,1 1,7.3 1,15 C1,24 15,41 15,41 C15,41 29,24 29,15 C29,7.3 22.7,1 15,1 Z"
+        fill="${bgColor}" stroke="${borderColor}" stroke-width="2"/>
+      <image href="${imgSrc}" x="2" y="2" width="26" height="26"
+        preserveAspectRatio="xMidYMid meet" clip-path="url(#pin-img-clip)" style="mix-blend-mode:multiply"/>
+    </svg>
+  </div>`;
+};
+
 // Builds an SVG map pin with any lucide-style icon inside the pin head
 const makePinHtml = (
   bgColor: string,
@@ -124,26 +148,11 @@ const makePinHtml = (
   </div>`;
 };
 
-const BABY_PATHS = `
-  <path d="M9 12h.01"/>
-  <path d="M15 12h.01"/>
-  <path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/>
-  <path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>
-`;
-
 const STAR_PATHS = `<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>`;
 
-const CHECK_PATHS = `<polyline points="20,6 9,17 4,12"/>`;
-
-const BUILDING_PATHS = `
-  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
-  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
-  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
-  <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
-`;
 
 const defaultIcon = L.divIcon({
-  html: makePinHtml("white", "#0d9488", BABY_PATHS, "#0d9488"),
+  html: makePinHtmlWithImage("white", "#0d9488", "/updated-baby.png"),
   iconSize: [30, 42],
   iconAnchor: [15, 41],
   popupAnchor: [0, -42],
@@ -151,7 +160,7 @@ const defaultIcon = L.divIcon({
 });
 
 const selectedIcon = L.divIcon({
-  html: makePinHtml("white", "#0d9488", BABY_PATHS, "#0d9488", "none", 1.3),
+  html: makePinHtmlWithImage("white", "#0d9488", "/updated-baby.png", 1.3),
   iconSize: [39, 55],
   iconAnchor: [20, 54],
   popupAnchor: [0, -55],
@@ -167,7 +176,7 @@ const userIcon = L.divIcon({
 });
 
 const workplaceIcon = L.divIcon({
-  html: makePinHtml("#7c3aed", "#5b21b6", BUILDING_PATHS, "white"),
+  html: makePinHtmlWithImage("white", "#7c3aed", "/businesses.png"),
   iconSize: [30, 42],
   iconAnchor: [15, 41],
   popupAnchor: [0, -42],
@@ -175,7 +184,7 @@ const workplaceIcon = L.divIcon({
 });
 
 const employerBenefitsIcon = L.divIcon({
-  html: makePinHtml("#059669", "#047857", CHECK_PATHS, "white", "none", 1),
+  html: makePinHtmlWithImage("white", "#059669", "/businesses-benefits.png"),
   iconSize: [30, 42],
   iconAnchor: [15, 41],
   popupAnchor: [0, -42],
@@ -236,20 +245,7 @@ function MapController({ pinnedDaycare, userLocation, routePolyline, commutePoly
       return;
     }
 
-    if (routePolyline) {
-      const points = decodePolyline(routePolyline);
-      if (points.length > 0) {
-        map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 15 });
-        return;
-      }
-    }
-
-    // Fallback before route loads: fit to user + daycare endpoints
-    const bounds = L.latLngBounds(
-      [userLocation.lat, userLocation.lng],
-      [pinnedDaycare.lat, pinnedDaycare.lng],
-    );
-    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 15 });
+    map.flyTo([pinnedDaycare.lat, pinnedDaycare.lng], 15, { animate: true, duration: 0.6 });
   }, [pinnedDaycare, routePolyline, commutePolyline, userLocation, map]);
 
   return null;
@@ -293,8 +289,13 @@ interface WorkplaceMarkerProps {
 }
 
 function WorkplaceMarker({ workplace }: WorkplaceMarkerProps) {
+  const map = useMap();
   return (
-    <Marker position={[workplace.lat, workplace.lng]} icon={workplaceIcon}>
+    <Marker
+      position={[workplace.lat, workplace.lng]}
+      icon={workplaceIcon}
+      eventHandlers={{ click: () => map.flyTo([workplace.lat, workplace.lng], 15, { animate: true, duration: 0.6 }) }}
+    >
       <Popup>
         <div className="min-w-[200px]">
           <div className="flex items-center gap-2 mb-1">
@@ -322,10 +323,15 @@ interface EmployerMarkerProps {
 }
 
 function EmployerMarker({ company }: EmployerMarkerProps) {
+  const map = useMap();
   const icon = company.benefits.onSiteDaycare ? employerOnSiteIcon : employerBenefitsIcon;
 
   return (
-    <Marker position={[company.location.lat, company.location.lng]} icon={icon}>
+    <Marker
+      position={[company.location.lat, company.location.lng]}
+      icon={icon}
+      eventHandlers={{ click: () => map.flyTo([company.location.lat, company.location.lng], 15, { animate: true, duration: 0.6 }) }}
+    >
       <Popup>
         <div className="min-w-[250px] max-w-[300px]">
           <div className="flex items-center gap-2 mb-2">

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints, CheckCheck } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
@@ -718,9 +718,9 @@ export default function App() {
               />
               {/* Map Pin Toggle Controls */}
               <div className="absolute top-4 right-4 bg-white rounded-xl shadow-lg p-2 z-[1000] flex gap-2">
-                <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<Baby className="size-4" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
-                <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<Building2 className="size-4" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
-                <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-green-100 text-green-700" icon={<CheckCheck className="size-4" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
+                <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<img src="/updated-baby.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
+                <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<img src="/businesses.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
+                <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-green-100 text-green-700" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
               </div>
               {/* Pinned daycare info box */}
               {pinnedDaycare && (

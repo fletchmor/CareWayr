@@ -39,6 +39,12 @@ const TEAM_MEMBERS: TeamMember[] = [
     bio: "Focused on building efficient, scalable applications.",
     image: "/fletcher-photo.PNG",
   },
+  {
+    name: "Shruthi Krishnaraj",
+    role: "Visual Communication Design",
+    bio: "Shruthi Krishnaraj is a senior Visual Communication Design student focused on graphic design, branding, and visual storytelling.",
+    image: "/shruthi.jpg",
+  },
 ];
 
 const ANIMATION_VARIANTS = {
