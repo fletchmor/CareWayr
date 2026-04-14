@@ -464,7 +464,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             <div className="hidden md:flex items-center gap-8">
               <NavLink href="#features">Features</NavLink>
               <NavLink href="#how-it-works">How It Works</NavLink>
-              <NavLink onClick={onEmployerBenefits} icon={Building2}>
+              <NavLink onClick={onEmployerBenefits}>
                 Employer Benefits
               </NavLink>
               <NavLink onClick={onAbout}>About Us</NavLink>
