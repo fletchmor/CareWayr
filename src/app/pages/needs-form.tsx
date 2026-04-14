@@ -7,10 +7,8 @@ import {
   Trash2,
   Baby,
   Building2,
-  GraduationCap,
   Clock,
   CalendarDays,
-  Users,
   MapPin,
   Navigation,
   Loader2,
@@ -61,14 +59,15 @@ interface LocationEntry {
 interface NeedsFormProps {
   onSubmit: (needs: CareNeeds) => void;
   onBack: () => void;
+  initialValues?: CareNeeds;
 }
 
 interface CareTypeOption {
   id: string;
   label: string;
   description: string;
-  icon: LucideIcon;
-  imageSrc?: string;
+  imageSrc: string;
+  comingSoon?: boolean;
 }
 
 interface DayOption {
@@ -89,44 +88,55 @@ interface StartDateOption {
 const CARE_TYPE_OPTIONS: CareTypeOption[] = [
   {
     id: "daycare",
-    label: "Daycare Center",
+    label: "Day Care Center",
     description: "Full-day care for infants and toddlers",
-    icon: Baby,
+    imageSrc: "/updated-baby.png",
   },
   {
     id: "preschool",
-    label: "Preschool",
+    label: "Preschool/Infant Center",
     description: "Early education for ages 3-5",
-    icon: GraduationCap,
     imageSrc: "/preschool.png",
+  },
+  {
+    id: "school-age",
+    label: "School Age Center",
+    description: "Programs for school-aged children",
+    imageSrc: "/open-book.png",
+  },
+  {
+    id: "childcare-center",
+    label: "Childcare Center",
+    description: "Licensed center-based childcare",
+    imageSrc: "/three-blocks.png",
   },
   {
     id: "after-school",
     label: "After-School Care",
     description: "Care after school hours",
-    icon: Clock,
     imageSrc: "/after-school.png",
+    comingSoon: true,
   },
   {
     id: "before-school",
     label: "Before-School Care",
     description: "Early morning care before school",
-    icon: Clock,
     imageSrc: "/morning.png",
+    comingSoon: true,
   },
   {
     id: "overnight-care",
     label: "Overnight Care",
     description: "Late night programs",
-    icon: CalendarDays,
     imageSrc: "/night.png",
+    comingSoon: true,
   },
   {
     id: "drop-in",
     label: "Drop-In Care",
     description: "Flexible, as-needed care",
-    icon: Users,
     imageSrc: "/drop-in.png",
+    comingSoon: true,
   },
 ];
 
@@ -226,6 +236,20 @@ interface CareTypeCardProps {
 }
 
 function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
+  if (option.comingSoon) {
+    return (
+      <div className="p-3 rounded-xl border border-dashed border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed">
+        <div className="flex items-center gap-2">
+          <img src={option.imageSrc} alt="" className="size-6 object-contain grayscale" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-medium text-gray-400">{option.label}</p>
+            <p className="text-xs text-gray-400">Coming soon</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -238,17 +262,7 @@ function CareTypeCard({ option, isSelected, onToggle }: CareTypeCardProps) {
       aria-pressed={isSelected}
     >
       <div className="flex items-start gap-3">
-        {option.imageSrc ? (
-          <img src={option.imageSrc} alt="" className="size-9 object-contain" aria-hidden="true" />
-        ) : (
-          <div
-            className={`p-2 rounded-lg ${
-              isSelected ? "bg-teal-600 text-white" : "bg-gray-100 text-gray-600"
-            }`}
-          >
-            <option.icon className="size-5" aria-hidden="true" />
-          </div>
-        )}
+        <img src={option.imageSrc} alt="" className="size-9 object-contain mix-blend-multiply" aria-hidden="true" />
         <div>
           <p className={`font-medium ${isSelected ? "text-teal-900" : "text-gray-900"}`}>
             {option.label}
@@ -366,7 +380,7 @@ function FormSection({ icon: Icon, imgSrc, title, children, delay = 0 }: FormSec
     >
       <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
         {imgSrc ? (
-          <img src={imgSrc} alt="" aria-hidden="true" className="size-5 object-contain mix-blend-multiply" />
+          <img src={imgSrc} alt="" aria-hidden="true" className="size-9 object-contain mix-blend-multiply" />
         ) : (
           <Icon className="size-5 text-teal-600" aria-hidden="true" />
         )}
@@ -547,16 +561,27 @@ function LocationRow({
 // Main Component
 // =============================================================================
 
-export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
-  const [children, setChildren] = useState<Child[]>([{ id: "1", age: "" }]);
-  const [careTypes, setCareTypes] = useState<string[]>([]);
-  const [daySchedules, setDaySchedules] = useState<DaySchedule[]>([]);
-  const [startDate, setStartDate] = useState("");
+export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
+  const [children, setChildren] = useState<Child[]>(
+    initialValues?.children ?? [{ id: "1", age: "" }]
+  );
+  const [careTypes, setCareTypes] = useState<string[]>(initialValues?.careTypes ?? []);
+  const [daySchedules, setDaySchedules] = useState<DaySchedule[]>(initialValues?.daySchedules ?? []);
+  const [startDate, setStartDate] = useState(initialValues?.startDate ?? "");
 
   // Location state — supports multiple named locations
-  const [locations, setLocations] = useState<LocationEntry[]>([
-    { id: "1", name: "Home", input: "", resolved: null, loading: false, error: null },
-  ]);
+  const [locations, setLocations] = useState<LocationEntry[]>(
+    initialValues?.locations?.length
+      ? initialValues.locations.map((loc, i) => ({
+          id: String(i + 1),
+          name: loc.name,
+          input: loc.label,
+          resolved: { lat: loc.lat, lng: loc.lng, label: loc.label, state: loc.state },
+          loading: false,
+          error: null,
+        }))
+      : [{ id: "1", name: "Home", input: "", resolved: null, loading: false, error: null }]
+  );
 
   const updateLocation = (id: string, updates: Partial<LocationEntry>) => {
     setLocations((prev) => prev.map((loc) => (loc.id === id ? { ...loc, ...updates } : loc)));
@@ -820,6 +845,7 @@ export function NeedsForm({ onSubmit, onBack }: NeedsFormProps) {
             {/* Care Type Section */}
             <FormSection
               icon={Building2}
+              imgSrc="/businesses.png"
               title="Type of Care Needed"
               delay={0.2}
             >

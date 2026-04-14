@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Baby, Car, Footprints, CheckCheck } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
@@ -32,12 +32,14 @@ const FACILITY_TYPES = [
 // Maps needs-form care type IDs to DB facility type values
 // Note: CA has no separate preschool license — preschools are licensed as DAY CARE CENTER
 const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
-  "daycare":        ["DAY CARE CENTER", "INFANT CENTER", "SINGLE LICENSED CHILD CARE CENTER"],
-  "preschool":      ["DAY CARE CENTER", "SINGLE LICENSED CHILD CARE CENTER"],
-  "after-school":   ["SCHOOL AGE DAY CARE CENTER"],
-  "before-school":  ["SCHOOL AGE DAY CARE CENTER"],
-  "overnight-care": [], // no specific DB type mapping
-  "drop-in":        [], // no specific DB type mapping
+  "daycare":           ["DAY CARE CENTER"],
+  "preschool":         ["DAY CARE CENTER", "INFANT CENTER"],
+  "school-age":        ["SCHOOL AGE DAY CARE CENTER"],
+  "childcare-center":  ["SINGLE LICENSED CHILD CARE CENTER"],
+  "after-school":      ["SCHOOL AGE DAY CARE CENTER"],
+  "before-school":     ["SCHOOL AGE DAY CARE CENTER"],
+  "overnight-care":    [],
+  "drop-in":           [],
 };
 
 interface MapToggleButtonProps {
@@ -76,8 +78,8 @@ export default function App() {
   const [comparedDaycares, setComparedDaycares] = useState<Daycare[]>([]);
   const [showCompare, setShowCompare] = useState(false);
   const [showDaycarePins, setShowDaycarePins] = useState(true);
-  const [showWorkplacePins, setShowWorkplacePins] = useState(true);
-  const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(true);
+  const [showWorkplacePins, setShowWorkplacePins] = useState(false);
+  const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(false);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -100,6 +102,29 @@ export default function App() {
   const userLocations = careNeeds?.locations?.map((l) => ({ lat: l.lat, lng: l.lng, name: l.name }))
     ?? [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, name: "Your Location" }];
   const locationsKey = userLocations.map((l) => `${l.lat},${l.lng}`).join("|");
+
+  // Sync currentView with browser history so back/forward work
+  const isInitialMount = useRef(true);
+  const isPoppingRef = useRef(false);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      window.history.replaceState({ view: currentView }, '');
+      isInitialMount.current = false;
+    } else if (!isPoppingRef.current) {
+      window.history.pushState({ view: currentView }, '');
+    }
+    isPoppingRef.current = false;
+  }, [currentView]);
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (event.state?.view) {
+        isPoppingRef.current = true;
+        setCurrentView(event.state.view as AppView);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Debounce maxDistance so rapid slider movement doesn't flood the server
   const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);
@@ -267,9 +292,9 @@ export default function App() {
         return false;
       }
     }
-    // Facility type filter (skip centers with no type data rather than hiding them)
-    if (filters.facilityTypes.length > 0 && daycare.facilityType) {
-      if (!filters.facilityTypes.includes(daycare.facilityType)) return false;
+    // Facility type filter — exclude non-matching centers when filter is active
+    if (filters.facilityTypes.length > 0) {
+      if (!daycare.facilityType || !filters.facilityTypes.includes(daycare.facilityType)) return false;
     }
     return true;
   }), [daycares, searchQuery, filters.facilityTypes]);
@@ -379,6 +404,7 @@ export default function App() {
   if (currentView === "needs-form") {
     return (
       <NeedsForm
+        initialValues={careNeeds ?? undefined}
         onSubmit={(needs) => {
           setCareNeeds(needs);
           // Pre-populate facility type filter from selected care types
