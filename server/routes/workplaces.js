@@ -30,20 +30,31 @@ export default function workplaceRoutes(app) {
         out center 300;
       `;
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      const OVERPASS_ENDPOINTS = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+      ];
 
-      const response = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        body: `data=${encodeURIComponent(overpassQuery)}`,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: controller.signal,
-      });
+      let response;
+      for (const endpoint of OVERPASS_ENDPOINTS) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        try {
+          response = await fetch(endpoint, {
+            method: 'POST',
+            body: `data=${encodeURIComponent(overpassQuery)}`,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          if (response.ok) break;
+        } catch {
+          clearTimeout(timeoutId);
+        }
+      }
 
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch from Overpass API');
+      if (!response?.ok) {
+        throw new Error('All Overpass endpoints failed');
       }
 
       const data = await response.json();
@@ -89,7 +100,8 @@ export default function workplaceRoutes(app) {
         return res.json(cached);
       }
 
-      res.status(500).json({ error: err.message });
+      // Degrade gracefully — return empty array so the client doesn't retry
+      res.json([]);
     }
   });
 }
