@@ -418,6 +418,8 @@ export default function App() {
         initialValues={careNeeds ?? undefined}
         onSubmit={(needs) => {
           setCareNeeds(needs);
+          setSelectedDaycare(null);
+          setPinnedDaycare(null);
           // Pre-populate facility type filter from selected care types
           const mapped = new Set<string>();
           for (const ct of needs.careTypes) {
