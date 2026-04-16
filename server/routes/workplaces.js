@@ -89,7 +89,7 @@ export default function workplaceRoutes(app) {
         .filter(Boolean)
         .sort((a, b) => a.distance - b.distance);
 
-      await redis.set(cacheKey, workplaces, { ex: 60 * 60 * 24 });
+      await redis.set(cacheKey, workplaces, { ex: 60 * 60 * 24 * 7 });
       res.json(workplaces);
     } catch (err) {
       console.error('Error fetching workplaces:', err);
@@ -100,8 +100,7 @@ export default function workplaceRoutes(app) {
         return res.json(cached);
       }
 
-      // Degrade gracefully — return empty array so the client doesn't retry
-      res.json([]);
+      res.status(503).json({ error: err.message });
     }
   });
 }
