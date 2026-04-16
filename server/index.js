@@ -24,7 +24,7 @@ app.use(express.json());
 healthRoutes(app, { pool });
 commuteRoutes(app, { pool });
 daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY });
-geocodeRoutes(app);
+geocodeRoutes(app, { googleApiKey: GOOGLE_PLACES_API_KEY });
 distanceRoutes(app);
 placesRoutes(app, { GOOGLE_PLACES_API_KEY });
 workplaceRoutes(app);

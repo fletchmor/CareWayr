@@ -1,13 +1,25 @@
-import redis from '../redis.js'
+import redis from '../redis.js';
 
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
-const USER_AGENT = 'CarefullyCare/1.0 (carefullycare.com)';
-
+const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const SUPPORTED_STATES = ['California', 'Minnesota'];
 const STATE_ABBR = { California: 'CA', Minnesota: 'MN' };
 
-export default function geocodeRoutes(app) {
-  // Autocomplete suggestions (must be mounted before /api/geocode to avoid :id conflict)
+function stateFromComponents(components = []) {
+  const c = components.find(c => c.types.includes('administrative_area_level_1'));
+  return c?.long_name ?? null;
+}
+
+async function googleGeocode(params, apiKey) {
+  const url = new URL(GEOCODE_URL);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  url.searchParams.set('key', apiKey);
+  const res = await fetch(url.toString());
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.status === 'OK' ? data.results : [];
+}
+
+export default function geocodeRoutes(app, { googleApiKey }) {
   app.get('/api/geocode/suggest', async (req, res) => {
     try {
       const { q } = req.query;
@@ -17,36 +29,35 @@ export default function geocodeRoutes(app) {
       const cached = await redis.get(cacheKey);
       if (cached) return res.json(cached);
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4000);
+      const hasCA = /\b(ca|california)\b/i.test(q);
+      const hasMN = /\b(mn|minnesota)\b/i.test(q);
+      const expanded = q.replace(/\bca\b/gi, 'California').replace(/\bmn\b/gi, 'Minnesota');
 
-      const search = async (query) => {
-        try {
-          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=3&countrycodes=us`;
-          const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: controller.signal });
-          return r.ok ? r.json() : [];
-        } catch {
-          return [];
-        }
-      };
-
-      const alreadyHasState = /\b(california|ca|minnesota|mn)\b/i.test(q);
-      const [caResults, mnResults] = alreadyHasState
-        ? [await search(q), []]
-        : await Promise.all([search(`${q}, California`), search(`${q}, Minnesota`)]);
-
-      clearTimeout(timeout);
+      let allResults;
+      if (hasCA || hasMN) {
+        allResults = await googleGeocode({ address: expanded, components: 'country:US' }, googleApiKey);
+      } else {
+        const [caResults, mnResults] = await Promise.all([
+          googleGeocode({ address: `${expanded}, California`, components: 'country:US' }, googleApiKey),
+          googleGeocode({ address: `${expanded}, Minnesota`, components: 'country:US' }, googleApiKey),
+        ]);
+        allResults = [...caResults, ...mnResults];
+      }
 
       const seen = new Set();
-      const suggestions = [...caResults, ...mnResults]
-        .filter(r => SUPPORTED_STATES.includes(r.address?.state))
-        .filter(r => { if (seen.has(r.display_name)) return false; seen.add(r.display_name); return true; })
+      const suggestions = allResults
+        .filter(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)))
+        .filter(r => {
+          if (seen.has(r.formatted_address)) return false;
+          seen.add(r.formatted_address);
+          return true;
+        })
         .slice(0, 5)
         .map(r => ({
-          label: r.display_name,
-          lat: parseFloat(r.lat),
-          lng: parseFloat(r.lon),
-          state: STATE_ABBR[r.address?.state],
+          label: r.formatted_address,
+          lat: r.geometry.location.lat,
+          lng: r.geometry.location.lng,
+          state: STATE_ABBR[stateFromComponents(r.address_components)],
         }));
 
       await redis.set(cacheKey, suggestions, { ex: 60 * 60 });
@@ -59,124 +70,71 @@ export default function geocodeRoutes(app) {
   app.get('/api/geocode', async (req, res) => {
     try {
       const { address } = req.query;
-      if (!address) {
-        return res.status(400).json({ error: 'address is required' });
-      }
+      if (!address) return res.status(400).json({ error: 'address is required' });
 
       const cacheKey = address.toLowerCase().trim();
-      const checkCache = await redis.get(cacheKey);
-      if (checkCache) {
-        return res.json(checkCache);
-      }
+      const cached = await redis.get(cacheKey);
+      if (cached) return res.json(cached);
 
       let lat, lng, formattedAddress, stateAbbr;
 
-      // Detect coordinate input (from "Use my current location" in needs-form)
       const coordMatch = address.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
 
       if (coordMatch) {
-        // Reverse geocoding
         const [, rawLat, rawLng] = coordMatch;
-        const url = `${NOMINATIM_URL}/reverse?lat=${rawLat}&lon=${rawLng}&format=json&addressdetails=1`;
-        const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+        const results = await googleGeocode({ latlng: `${rawLat},${rawLng}` }, googleApiKey);
+        const result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
 
-        if (!response.ok) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California or Minnesota city, address, or zip code.' });
-        }
-
-        const data = await response.json();
-
-        if (data.error) {
-          return res.status(404).json({ error: 'Location not found. Please enter a California or Minnesota city, address, or zip code.' });
-        }
-
-        if (!SUPPORTED_STATES.includes(data.address?.state)) {
+        if (!result) {
           return res.status(400).json({ error: 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.' });
         }
 
-        lat = parseFloat(data.lat);
-        lng = parseFloat(data.lon);
-        formattedAddress = data.display_name;
-        stateAbbr = STATE_ABBR[data.address.state];
+        lat = result.geometry.location.lat;
+        lng = result.geometry.location.lng;
+        formattedAddress = result.formatted_address;
+        stateAbbr = STATE_ABBR[stateFromComponents(result.address_components)];
       } else {
-        // Forward geocoding — try the query as-is, then retry with state names appended
-        const searchNominatim = async (query) => {
-          const url = `${NOMINATIM_URL}/search?q=${encodeURIComponent(query)}&format=json&addressdetails=1&limit=10&countrycodes=us`;
-          const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
-          if (!response.ok) return [];
-          return response.json();
-        };
+        const expanded = address
+          .replace(/\bca\b/gi, 'California')
+          .replace(/\bmn\b/gi, 'Minnesota');
 
-        // Structured search is more reliable for city-only queries (avoids same-name cities in other states)
-        const searchNominatimStructured = async (city, state) => {
-          const url = `${NOMINATIM_URL}/search?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&format=json&addressdetails=1&limit=5&countrycodes=us`;
-          const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
-          if (!response.ok) return [];
-          return response.json();
-        };
+        let results = await googleGeocode({ address: expanded, components: 'country:US' }, googleApiKey);
+        let result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
 
-        let results = await searchNominatim(address);
-        let result = results.find((r) => SUPPORTED_STATES.includes(r.address?.state));
-
-        // If no supported-state result, retry with state names — run CA and MN in parallel
         if (!result) {
-          const alreadyHasState = /\b(california|ca|minnesota|mn)\b/i.test(address);
-          if (!alreadyHasState) {
-            // Run both free-text and structured searches in parallel for speed and reliability
-            const [caFreeResults, mnFreeResults, caStructuredResults, mnStructuredResults] = await Promise.all([
-              searchNominatim(`${address}, California`),
-              searchNominatim(`${address}, Minnesota`),
-              searchNominatimStructured(address, 'California'),
-              searchNominatimStructured(address, 'Minnesota'),
+          const hasState = /\b(california|minnesota)\b/i.test(expanded);
+          if (!hasState) {
+            const [caResults, mnResults] = await Promise.all([
+              googleGeocode({ address: `${expanded}, California`, components: 'country:US' }, googleApiKey),
+              googleGeocode({ address: `${expanded}, Minnesota`, components: 'country:US' }, googleApiKey),
             ]);
-
-            result =
-              caFreeResults.find((r) => r.address?.state === 'California') ||
-              caStructuredResults.find((r) => r.address?.state === 'California') ||
-              mnFreeResults.find((r) => r.address?.state === 'Minnesota') ||
-              mnStructuredResults.find((r) => r.address?.state === 'Minnesota');
+            const retryResults = [...caResults, ...mnResults];
+            result = retryResults.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
+            if (!result && results.length === 0) results = retryResults;
           }
         }
 
         if (!result) {
-          const noResultsAtAll = results.length === 0;
-          return res.status(noResultsAtAll ? 404 : 400).json({
-            error: noResultsAtAll
+          return res.status(results.length === 0 ? 404 : 400).json({
+            error: results.length === 0
               ? 'Location not found. Try including a city or zip code (e.g. "San Jose, CA" or "94102").'
               : 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.',
           });
         }
 
-        // Reject if result is just the state itself (too vague)
-        if (result.addresstype === 'state') {
+        // Reject if result is the state itself (too vague)
+        if (result.types?.includes('administrative_area_level_1') && !result.types?.includes('locality')) {
           return res.status(404).json({ error: 'Location not found. Please enter a specific city, address, or zip code in California or Minnesota.' });
         }
 
-        // If result is a postcode, re-search for the town center for a more accurate pin
-        if (result.addresstype === 'postcode') {
-          const city = result.address?.city || result.address?.town || result.address?.village;
-          const state = result.address?.state;
-          if (city && state) {
-            const cityResults = await searchNominatim(`${city}, ${state}`);
-            const cityResult = cityResults.find(r =>
-              (r.addresstype === 'city' || r.addresstype === 'town' || r.addresstype === 'village' || r.class === 'place') &&
-              SUPPORTED_STATES.includes(r.address?.state)
-            );
-            if (cityResult) {
-              result = cityResult;
-            }
-          }
-        }
-
-        lat = parseFloat(result.lat);
-        lng = parseFloat(result.lon);
-        formattedAddress = result.display_name;
-        stateAbbr = STATE_ABBR[result.address?.state] || result.address?.state;
+        lat = result.geometry.location.lat;
+        lng = result.geometry.location.lng;
+        formattedAddress = result.formatted_address;
+        stateAbbr = STATE_ABBR[stateFromComponents(result.address_components)];
       }
 
       const cacheResult = { lat, lng, formattedAddress, state: stateAbbr };
       await redis.set(cacheKey, cacheResult, { ex: 2592000 });
-
       res.json(cacheResult);
     } catch (err) {
       console.error('Geocode error:', err);
