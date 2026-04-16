@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Polyline, AttributionControl } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Polyline, AttributionControl, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Daycare } from "./daycare-card";
@@ -396,7 +396,9 @@ export function DaycareMap({
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom={true}
       attributionControl={false}
+      zoomControl={false}
     >
+      <ZoomControl position="bottomright" />
       <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
