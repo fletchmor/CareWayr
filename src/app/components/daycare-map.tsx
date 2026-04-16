@@ -106,7 +106,8 @@ const makePinHtmlWithImage = (
   bgColor: string,
   borderColor: string,
   imgSrc: string,
-  scale = 1
+  scale = 1,
+  multiply = true
 ) => {
   const w = Math.round(30 * scale);
   const h = Math.round(42 * scale);
@@ -120,7 +121,7 @@ const makePinHtmlWithImage = (
       <path d="M15,1 C7.3,1 1,7.3 1,15 C1,24 15,41 15,41 C15,41 29,24 29,15 C29,7.3 22.7,1 15,1 Z"
         fill="${bgColor}" stroke="${borderColor}" stroke-width="2"/>
       <image href="${imgSrc}" x="2" y="2" width="26" height="26"
-        preserveAspectRatio="xMidYMid meet" clip-path="url(#pin-img-clip)" style="mix-blend-mode:multiply"/>
+        preserveAspectRatio="xMidYMid meet" clip-path="url(#pin-img-clip)"${multiply ? ' style="mix-blend-mode:multiply"' : ''}/>
     </svg>
   </div>`;
 };
@@ -183,14 +184,16 @@ const workplaceIcon = L.divIcon({
   className: "workplace-marker",
 });
 
+// White background with orange outline — distinct from teal daycare and purple workplace pins
 const employerBenefitsIcon = L.divIcon({
-  html: makePinHtmlWithImage("white", "#059669", "/businesses-benefits.png"),
+  html: makePinHtmlWithImage("white", "#f97316", "/businesses-benefits.png"),
   iconSize: [30, 42],
   iconAnchor: [15, 41],
   popupAnchor: [0, -42],
   className: "employer-benefits-marker",
 });
 
+// Solid amber background with star — distinct from both daycares and employer benefits
 const employerOnSiteIcon = L.divIcon({
   html: makePinHtml("#d97706", "#b45309", STAR_PATHS, "white", "white", 1.1),
   iconSize: [33, 46],
@@ -333,50 +336,21 @@ function EmployerMarker({ company }: EmployerMarkerProps) {
       eventHandlers={{ click: () => map.flyTo([company.location.lat, company.location.lng], 15, { animate: true, duration: 0.6 }) }}
     >
       <Popup>
-        <div className="min-w-[250px] max-w-[300px]">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="min-w-[200px]">
+          <div className="flex items-center gap-2 mb-1">
             {company.benefits.onSiteDaycare ? (
               <span className="bg-amber-100 text-amber-700 text-xs font-medium px-2 py-0.5 rounded">
-                ⭐ On-Site Daycare
+                On-Site Daycare
               </span>
             ) : (
               <span className="bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded">
-                👶 Childcare Benefits
+                Childcare Benefits
               </span>
             )}
           </div>
           <h3 className="font-semibold text-gray-900">{company.name}</h3>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {company.industry} • {company.city}
-          </p>
-
-          <div className="mt-3 space-y-1.5 text-xs">
-            <div className="flex flex-wrap gap-1">
-              {company.benefits.onSiteDaycare && (
-                <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded">
-                  On-Site Daycare
-                </span>
-              )}
-              {company.benefits.backupCare && (
-                <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded">Backup Care</span>
-              )}
-              {company.benefits.childcareSubsidy && (
-                <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded">
-                  Childcare Subsidy
-                </span>
-              )}
-              {company.benefits.flexibleSchedule && (
-                <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded">
-                  Flexible Schedule
-                </span>
-              )}
-            </div>
-            <p className="text-gray-600 mt-1">
-              <span className="font-medium">Parental Leave:</span> {company.benefits.parentalLeave}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100">
+          <p className="text-sm text-gray-500 mt-0.5">{company.industry} • {company.city}</p>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
             <span className="text-green-600 font-medium text-sm">{company.distance} mi</span>
             <a
               href={company.website}

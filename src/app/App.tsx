@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints, Star } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
@@ -80,6 +80,7 @@ export default function App() {
   const [showDaycarePins, setShowDaycarePins] = useState(true);
   const [showWorkplacePins, setShowWorkplacePins] = useState(false);
   const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(false);
+  const [showOnSiteDaycarePins, setShowOnSiteDaycarePins] = useState(false);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -90,9 +91,13 @@ export default function App() {
 
   // Derive user location from care needs, fallback to Livermore
   const primaryLocation = careNeeds?.locations?.[0];
-  const userLocation = primaryLocation
-    ? { lat: primaryLocation.lat, lng: primaryLocation.lng }
-    : LIVERMORE_DEFAULT;
+  const userLocation = useMemo(
+    () => primaryLocation
+      ? { lat: primaryLocation.lat, lng: primaryLocation.lng }
+      : LIVERMORE_DEFAULT,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [primaryLocation?.lat, primaryLocation?.lng]
+  );
   const locationLabel = !careNeeds?.locations?.length
     ? "Livermore, CA"
     : careNeeds.locations.length === 1
@@ -224,7 +229,7 @@ export default function App() {
     const fetchEmployerBenefits = async () => {
       try {
         const response = await fetch(
-          `${API_URL}/api/companies/childcare-benefits?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=50`
+          `${API_URL}/api/companies/childcare-benefits?lat=${userLocation.lat}&lng=${userLocation.lng}&radius=${debouncedMaxDistance}`
         );
         if (!response.ok) return;
         const data = await response.json();
@@ -237,7 +242,7 @@ export default function App() {
     };
 
     fetchEmployerBenefits();
-  }, [currentView, userLocation.lat, userLocation.lng]);
+  }, [currentView, userLocation.lat, userLocation.lng, debouncedMaxDistance]);
 
   // Scroll to pinned daycare in the list when clicking a map marker
   useEffect(() => {
@@ -315,6 +320,12 @@ export default function App() {
 
   // Get daycares to show on map (only compared ones if any are selected)
   const mapDaycares = comparedDaycares.length > 0 ? comparedDaycares : filteredDaycares;
+
+  // Employer Benefits shows non-onsite companies; On-Site Daycare shows onsite-only — exclusive subsets
+  const employerCompaniesToShow = useMemo(() => [
+    ...(showEmployerBenefitsPins ? employerBenefits.filter(c => !c.benefits.onSiteDaycare) : []),
+    ...(showOnSiteDaycarePins ? employerBenefits.filter(c => c.benefits.onSiteDaycare) : []),
+  ], [showEmployerBenefitsPins, showOnSiteDaycarePins, employerBenefits]);
 
   // Show landing page
   if (currentView === "landing") {
@@ -699,7 +710,7 @@ export default function App() {
               <DaycareMap
                 daycares={showDaycarePins ? mapDaycares : []}
                 workplaces={showWorkplacePins ? workplaces : []}
-                employerCompanies={showEmployerBenefitsPins ? employerBenefits : []}
+                employerCompanies={employerCompaniesToShow}
                 userLocation={userLocation}
                 userLocations={userLocations}
                 selectedDaycare={selectedDaycare}
@@ -721,6 +732,7 @@ export default function App() {
                 <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<img src="/updated-baby.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
                 <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<img src="/businesses.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
                 <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-green-100 text-green-700" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
+                <MapToggleButton active={showOnSiteDaycarePins} activeClass="bg-amber-100 text-amber-700" icon={<Star className="size-4 text-amber-500" aria-hidden="true" />} label="On-Site Daycare" title="Toggle on-site daycare employers" onClick={() => setShowOnSiteDaycarePins(!showOnSiteDaycarePins)} />
               </div>
               {/* Pinned daycare info box */}
               {pinnedDaycare && (
