@@ -484,7 +484,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
               <NavLink onClick={onEmployerBenefits}>
                 Employer Benefits
               </NavLink>
-              <NavLink onClick={onAbout}>About Us</NavLink>
+              <NavLink onClick={onConcierge}>Concierge</NavLink>
             </div>
             <button
               type="button"
@@ -619,23 +619,20 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
           >
             <div className="prose prose-lg max-w-none text-gray-600">
               <p className="mb-6 leading-relaxed text-center">
-                The idea for CareWayr was originally conceived in 2014 after reading an
-                article about a mom who, for just one day, decided to leave her daughter in a park
-                to play while she worked her shift at a fast food restaurant.
-              </p>
-              <p className="mb-6 leading-relaxed text-center">
-                The idea that a mother couldn't have her child in reliable child care for a variety
-                of reasons struck us as a painful reality for so many parents.
-              </p>
-              <p className="mb-6 leading-relaxed text-center">
-                We thought about the process every parent goes through to find child care, the time
-                it took, the multiple site visits, the arrangements, the location, making sure
-                diapers were there every week. For a parent of limited means and limited time, this
-                can certainly be overwhelming.
+                CareWayr started when our founder, Sadhana Akella Mishra, was going through the same
+                process every parent faces — the searching, the scattered resources, the site visits,
+                the waitlists. Her employer offered generous maternity leave and a childcare subsidy —
+                support that only 13% of US workers have access to — and the process was still
+                overwhelming. At the same time, headlines were exposing childcare centers with long
+                lists of state violations still operating, with no easy way for parents to know.
+                Finding care is hard enough. Knowing whether that care is safe shouldn't be a
+                separate battle.
               </p>
               <p className="text-gray-900 font-medium text-xl leading-relaxed text-center">
-                CareWayr was born to provide a resource to carefully select full care services
-                for parents and children, especially those who have difficulty accessing services.
+                We built CareWayr to bring it all together. One platform with objective inspection
+                records, verified center data, and location-based search — so that every family can
+                find childcare that's not just available, but trustworthy. No paid listings. No
+                guesswork. Just the information every parent deserves.
               </p>
             </div>
           </motion.div>
