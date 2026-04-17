@@ -217,11 +217,6 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
             <p className="text-gray-600">{feature.description}</p>
-            {feature.action && feature.actionLabel && (
-              <span className={`inline-flex items-center gap-1 mt-3 text-sm font-medium ${actionText}`}>
-                {feature.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
-              </span>
-            )}
           </div>
           {/* Back face */}
           <div className="absolute inset-0 bg-teal-600 rounded-2xl p-6 shadow-sm [backface-visibility:hidden] [transform:rotateY(180deg)] flex flex-col items-center justify-center text-center">
