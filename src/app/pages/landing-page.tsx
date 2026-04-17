@@ -75,23 +75,6 @@ const HOW_IT_WORKS_STEPS: HowItWorksStep[] = [
   },
 ];
 
-const FOOTER_LINKS = {
-  product: [
-    { label: "Features", href: "#" },
-    { label: "Pricing", href: "#" },
-    { label: "For Daycares", href: "#" },
-  ],
-  company: [
-    { label: "About", href: "#" },
-    { label: "Blog", href: "#" },
-    { label: "Careers", href: "#" },
-  ],
-  support: [
-    { label: "Help Center", href: "#" },
-    { label: "Contact", href: "#" },
-    { label: "Privacy", href: "#" },
-  ],
-};
 
 // =============================================================================
 // Utility Functions
@@ -275,9 +258,16 @@ function HowItWorksCard({ item, index }: HowItWorksCardProps) {
   );
 }
 
+interface FooterLink {
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  comingSoon?: boolean;
+}
+
 interface FooterLinkGroupProps {
   title: string;
-  links: { label: string; href: string }[];
+  links: FooterLink[];
 }
 
 function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
@@ -287,9 +277,20 @@ function FooterLinkGroup({ title, links }: FooterLinkGroupProps) {
       <ul className="space-y-2 text-gray-500">
         {links.map((link) => (
           <li key={link.label}>
-            <a href={link.href} className="hover:text-gray-900 transition-colors">
-              {link.label}
-            </a>
+            {link.comingSoon ? (
+              <span className="flex items-center gap-2 text-gray-400 cursor-default">
+                {link.label}
+                <span className="text-xs bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full leading-none">Soon</span>
+              </span>
+            ) : link.onClick ? (
+              <button type="button" onClick={link.onClick} className="hover:text-gray-900 transition-colors text-left">
+                {link.label}
+              </button>
+            ) : (
+              <a href={link.href} className="hover:text-gray-900 transition-colors">
+                {link.label}
+              </a>
+            )}
           </li>
         ))}
       </ul>
@@ -468,11 +469,29 @@ function LocateInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
 
 export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust, onConcierge }: LandingPageProps) {
   const [showLocateInfo, setShowLocateInfo] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const features = getFeatures(() => setShowLocateInfo(true), onConcierge, onTrust, onEmployerBenefits);
 
   return (
     <div className="min-h-screen bg-teal-50">
       <LocateInfoModal isOpen={showLocateInfo} onClose={() => setShowLocateInfo(false)} />
+
+      {/* Privacy Policy Modal */}
+      {showPrivacy && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between p-6 border-b border-gray-200 shrink-0">
+              <h2 className="text-xl font-semibold text-gray-900">Privacy Policy</h2>
+              <button type="button" onClick={() => setShowPrivacy(false)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <X className="size-5 text-gray-500" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-6 text-gray-600 text-sm leading-relaxed space-y-4">
+              <p className="text-gray-400 italic">Privacy policy content coming soon.</p>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white backdrop-blur-md border-b border-gray-200 shadow-sm pt-safe">
         <div className="px-4 sm:px-6 lg:px-8">
@@ -684,13 +703,31 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
                   <span className="text-orange-500">Wayr</span>
                 </span>
               </div>
-              <p className="text-gray-500">Helping families find quality childcare in California and Minnesota.</p>
+              <p className="text-gray-500">Helping families find quality childcare.</p>
             </div>
-            <FooterLinkGroup title="Product" links={FOOTER_LINKS.product} />
-            <FooterLinkGroup title="Company" links={FOOTER_LINKS.company} />
-            <FooterLinkGroup title="Support" links={FOOTER_LINKS.support} />
+            <FooterLinkGroup title="Product" links={[
+              { label: "Features", href: "#features" },
+              { label: "For Daycares", comingSoon: true },
+            ]} />
+            <FooterLinkGroup title="Company" links={[
+              { label: "About", onClick: onAbout },
+              { label: "Blog", comingSoon: true },
+            ]} />
+            <FooterLinkGroup title="Concierge" links={[
+              { label: "Concierge", onClick: onConcierge },
+              { label: "Privacy", onClick: () => setShowPrivacy(true) },
+            ]} />
           </div>
-          <div className="border-t border-gray-200 pt-8 text-center text-gray-500 space-y-2">
+          <div className="border-t border-gray-200 pt-8 text-center text-gray-500 space-y-3">
+            <div className="max-w-2xl mx-auto bg-gray-50 rounded-xl px-5 py-4 text-xs text-gray-500 text-left">
+              <p className="font-semibold text-gray-700 mb-1">Your Privacy Matters</p>
+              <p>
+                CareWayr collects your name and email to create your account. We use your search location to find
+                childcare near you — we don't store your location history. We never sell your data or share it with
+                childcare centers or advertisers. You can request to view, update, or delete your data anytime at{" "}
+                <a href="mailto:privacy@carewayr.com" className="text-teal-600 hover:underline">privacy@carewayr.com</a>.
+              </p>
+            </div>
             <p className="text-xs text-gray-400 max-w-2xl mx-auto">
               CareWayr is intended as a supplemental resource to help families explore childcare options. It is not a replacement for a parent's own due diligence.
             </p>
