@@ -260,10 +260,18 @@ function MapClickHandler({
 
 function MapController({ pinnedDaycare, userLocation, routePolyline, commutePolyline }: MapControllerProps) {
   const map = useMap();
+  const prevUserLocationRef = useRef(userLocation);
+  const prevCommutePolylineRef = useRef(commutePolyline);
 
   useEffect(() => {
+    const userLocationChanged =
+      prevUserLocationRef.current.lat !== userLocation.lat ||
+      prevUserLocationRef.current.lng !== userLocation.lng;
+    const wasCommute = !!prevCommutePolylineRef.current;
+    prevUserLocationRef.current = userLocation;
+    prevCommutePolylineRef.current = commutePolyline;
+
     if (!pinnedDaycare) {
-      // In commute mode, fit to the full corridor; otherwise back out 2 zoom levels
       if (commutePolyline) {
         const points = decodePolyline(commutePolyline);
         if (points.length > 0) {
@@ -271,7 +279,12 @@ function MapController({ pinnedDaycare, userLocation, routePolyline, commutePoly
           return;
         }
       }
-      map.setZoom(Math.max(map.getZoom() - 2, 13));
+      // Re-center when location changed or transitioning out of commute mode
+      if (userLocationChanged || wasCommute) {
+        map.setView([userLocation.lat, userLocation.lng], 13);
+      } else {
+        map.setZoom(Math.max(map.getZoom() - 2, 13));
+      }
       return;
     }
 
