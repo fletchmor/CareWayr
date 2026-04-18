@@ -1,8 +1,8 @@
 import redis from '../redis.js';
 
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
-const SUPPORTED_STATES = ['California', 'Minnesota'];
-const STATE_ABBR = { California: 'CA', Minnesota: 'MN' };
+const SUPPORTED_STATES = ['California', 'Minnesota', 'Washington'];
+const STATE_ABBR = { California: 'CA', Minnesota: 'MN', Washington: 'WA' };
 
 function stateFromComponents(components = []) {
   const c = components.find(c => c.types.includes('administrative_area_level_1'));
@@ -31,17 +31,19 @@ export default function geocodeRoutes(app, { googleApiKey }) {
 
       const hasCA = /\b(ca|california)\b/i.test(q);
       const hasMN = /\b(mn|minnesota)\b/i.test(q);
-      const expanded = q.replace(/\bca\b/gi, 'California').replace(/\bmn\b/gi, 'Minnesota');
+      const hasWA = /\b(wa|washington)\b/i.test(q);
+      const expanded = q.replace(/\bca\b/gi, 'California').replace(/\bmn\b/gi, 'Minnesota').replace(/\bwa\b/gi, 'Washington');
 
       let allResults;
-      if (hasCA || hasMN) {
+      if (hasCA || hasMN || hasWA) {
         allResults = await googleGeocode({ address: expanded, components: 'country:US' }, googleApiKey);
       } else {
-        const [caResults, mnResults] = await Promise.all([
+        const [caResults, mnResults, waResults] = await Promise.all([
           googleGeocode({ address: `${expanded}, California`, components: 'country:US' }, googleApiKey),
           googleGeocode({ address: `${expanded}, Minnesota`, components: 'country:US' }, googleApiKey),
+          googleGeocode({ address: `${expanded}, Washington`, components: 'country:US' }, googleApiKey),
         ]);
-        allResults = [...caResults, ...mnResults];
+        allResults = [...caResults, ...mnResults, ...waResults];
       }
 
       const seen = new Set();
@@ -86,7 +88,7 @@ export default function geocodeRoutes(app, { googleApiKey }) {
         const result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
 
         if (!result) {
-          return res.status(400).json({ error: 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.' });
+          return res.status(400).json({ error: 'This location is outside California, Minnesota, and Washington. We currently only support these states.' });
         }
 
         lat = result.geometry.location.lat;
@@ -96,7 +98,8 @@ export default function geocodeRoutes(app, { googleApiKey }) {
       } else {
         const expanded = address
           .replace(/\bca\b/gi, 'California')
-          .replace(/\bmn\b/gi, 'Minnesota');
+          .replace(/\bmn\b/gi, 'Minnesota')
+          .replace(/\bwa\b/gi, 'Washington');
 
         let results = await googleGeocode({ address: expanded, components: 'country:US' }, googleApiKey);
         let result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
@@ -104,11 +107,12 @@ export default function geocodeRoutes(app, { googleApiKey }) {
         if (!result) {
           const hasState = /\b(california|minnesota)\b/i.test(expanded);
           if (!hasState) {
-            const [caResults, mnResults] = await Promise.all([
+            const [caResults, mnResults, waResults] = await Promise.all([
               googleGeocode({ address: `${expanded}, California`, components: 'country:US' }, googleApiKey),
               googleGeocode({ address: `${expanded}, Minnesota`, components: 'country:US' }, googleApiKey),
+              googleGeocode({ address: `${expanded}, Washington`, components: 'country:US' }, googleApiKey),
             ]);
-            const retryResults = [...caResults, ...mnResults];
+            const retryResults = [...caResults, ...mnResults, ...waResults];
             result = retryResults.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
             if (!result && results.length === 0) results = retryResults;
           }
@@ -118,13 +122,13 @@ export default function geocodeRoutes(app, { googleApiKey }) {
           return res.status(results.length === 0 ? 404 : 400).json({
             error: results.length === 0
               ? 'Location not found. Try including a city or zip code (e.g. "San Jose, CA" or "94102").'
-              : 'This location is outside California and Minnesota. We currently only support California and Minnesota locations.',
+              : 'This location is outside California, Minnesota, and Washington. We currently only support these states.',
           });
         }
 
         // Reject if result is the state itself (too vague)
         if (result.types?.includes('administrative_area_level_1') && !result.types?.includes('locality')) {
-          return res.status(404).json({ error: 'Location not found. Please enter a specific city, address, or zip code in California or Minnesota.' });
+          return res.status(404).json({ error: 'Location not found. Please enter a specific city, address, or zip code in California, Minnesota, or Washington.' });
         }
 
         lat = result.geometry.location.lat;

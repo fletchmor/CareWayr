@@ -300,10 +300,10 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [hoursError, setHoursError] = useState(false);
 
   useEffect(() => {
-    if (daycare.facilityNumber) {
+    if (daycare.facilityNumber && daycare.stateCode === 'CA') {
       fetchReports();
     }
-  }, [daycare.facilityNumber]);
+  }, [daycare.facilityNumber, daycare.stateCode]);
 
   useEffect(() => {
     if (!userLocation || !daycare.lat || !daycare.lng) return;
@@ -503,7 +503,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
                 iconColorClass="text-gray-600"
               />
             )}
-            {daycare.stateCode !== 'MN' && (
+            {daycare.stateCode === 'CA' && (
               <FacilityInfoRow
                 icon={AlertCircle}
                 label="Complaint Visits"
@@ -521,7 +521,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
         </section>
 
         {/* Detailed Reports — CA only (MN has no public inspection API) */}
-        {daycare.facilityNumber && daycare.stateCode !== 'MN' && (
+        {daycare.facilityNumber && daycare.stateCode === 'CA' && (
           <section className="bg-amber-50 rounded-xl p-5 mb-6">
             <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <FileText className="size-5 text-amber-600" aria-hidden="true" />
@@ -609,7 +609,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </section>
         )}
 
-        {!daycare.facilityNumber && daycare.stateCode !== 'MN' && <CleanRecordBadge />}
+        {!daycare.facilityNumber && daycare.stateCode === 'CA' && <CleanRecordBadge />}
 
         {/* News Monitoring */}
         <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />

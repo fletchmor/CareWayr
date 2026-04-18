@@ -31,17 +31,22 @@ const CA_FACILITY_TYPES = [
 const MN_FACILITY_TYPES = [
   { id: "Child Care Center", label: "Child Care Center", color: "teal" },
   { id: "Certified Child Care Center", label: "Certified Child Care Center", color: "blue" },
-  { id: "Family Child Care", label: "Family Child Care", color: "purple" },
+];
+
+const WA_FACILITY_TYPES = [
+  { id: "CHILD CARE CENTER", label: "Child Care Center", color: "teal" },
+  { id: "SCHOOL-AGE PROGRAM", label: "School-Age Program", color: "blue" },
+  { id: "OUTDOOR NATURE BASED PROGRAM", label: "Outdoor Nature Based", color: "green" },
 ];
 
 // Maps needs-form care type IDs to DB facility type values (includes both CA and MN type names)
 const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
-  "daycare":           ["DAY CARE CENTER", "Child Care Center", "Certified Child Care Center"],
-  "preschool":         ["DAY CARE CENTER", "INFANT CENTER", "Child Care Center", "Certified Child Care Center"],
-  "school-age":        ["SCHOOL AGE DAY CARE CENTER", "Child Care Center", "Certified Child Care Center"],
-  "childcare-center":  ["SINGLE LICENSED CHILD CARE CENTER", "Child Care Center", "Certified Child Care Center"],
-  "after-school":      ["SCHOOL AGE DAY CARE CENTER", "Child Care Center"],
-  "before-school":     ["SCHOOL AGE DAY CARE CENTER", "Child Care Center"],
+  "daycare":           ["DAY CARE CENTER", "Child Care Center", "Certified Child Care Center", "CHILD CARE CENTER"],
+  "preschool":         ["DAY CARE CENTER", "INFANT CENTER", "Child Care Center", "Certified Child Care Center", "CHILD CARE CENTER"],
+  "school-age":        ["SCHOOL AGE DAY CARE CENTER", "Child Care Center", "Certified Child Care Center", "SCHOOL-AGE PROGRAM"],
+  "childcare-center":  ["SINGLE LICENSED CHILD CARE CENTER", "Child Care Center", "Certified Child Care Center", "CHILD CARE CENTER"],
+  "after-school":      ["SCHOOL AGE DAY CARE CENTER", "Child Care Center", "SCHOOL-AGE PROGRAM"],
+  "before-school":     ["SCHOOL AGE DAY CARE CENTER", "Child Care Center", "SCHOOL-AGE PROGRAM"],
   "overnight-care":    [],
   "drop-in":           [],
 };
@@ -533,7 +538,7 @@ export default function App() {
                     Facility Type
                   </label>
                   <div className="space-y-2">
-                    {(locationState === "MN" ? MN_FACILITY_TYPES : CA_FACILITY_TYPES).map((type) => (
+                    {(locationState === "MN" ? MN_FACILITY_TYPES : locationState === "WA" ? WA_FACILITY_TYPES : CA_FACILITY_TYPES).map((type) => (
                       <button
                         key={type.id}
                         onClick={() => {

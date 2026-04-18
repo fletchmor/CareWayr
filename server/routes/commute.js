@@ -61,7 +61,7 @@ export default function commuteRoutes(app, { pool }) {
 
     // --- Step 3: query PostGIS ---
     // stateCode and WKT are both inlined (not parameterized).
-    // stateCode is always 'CA' or 'MN' (validated by geocode endpoint).
+    // stateCode is always 'CA', 'MN', or 'WA' (validated by geocode endpoint).
     // Route coords are parsed floats from OSRM — injection is not possible.
     try {
       const stateCode = state.toUpperCase();
@@ -90,10 +90,17 @@ export default function commuteRoutes(app, { pool }) {
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
             ) / 1609.34 AS distance
           FROM app.care_centers
-          WHERE facility_status = 'LICENSED'
-            AND geom IS NOT NULL
+          WHERE geom IS NOT NULL
             AND state_code = '${stateCode}'
-            AND (state_code != 'MN' OR facility_type IN ('Child Care Center', 'Certified Child Care Center'))
+            AND (
+              (state_code IN ('CA', 'MN') AND facility_status = 'LICENSED') OR
+              (state_code = 'WA' AND facility_status = 'Active')
+            )
+            AND (
+              state_code = 'CA' OR
+              (state_code = 'MN' AND facility_type IN ('Child Care Center', 'Certified Child Care Center')) OR
+              state_code = 'WA'
+            )
             AND ST_DWithin(
               geom::geography,
               ST_GeomFromText('${wkt}', 4326)::geography,
@@ -125,7 +132,7 @@ export default function commuteRoutes(app, { pool }) {
         distance: Math.round(row.distance * 100) / 100,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
-        stateCode: state === 'MN' ? 'MN' : 'CA',
+        stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
       }));
 
       res.json({ daycares, routePolyline: routeGeometry });

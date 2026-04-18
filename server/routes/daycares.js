@@ -45,10 +45,17 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
             ) / 1609.34 AS distance
           FROM app.care_centers
-          WHERE facility_status = 'LICENSED'
-            AND geom IS NOT NULL
+          WHERE geom IS NOT NULL
             AND state_code = $5
-            AND (state_code != 'MN' OR facility_type IN ('Child Care Center', 'Certified Child Care Center'))
+            AND (
+              (state_code IN ('CA', 'MN') AND facility_status = 'LICENSED') OR
+              (state_code = 'WA' AND facility_status = 'Active')
+            )
+            AND (
+              state_code = 'CA' OR
+              (state_code = 'MN' AND facility_type IN ('Child Care Center', 'Certified Child Care Center')) OR
+              state_code = 'WA'
+            )
             AND ST_DWithin(
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
@@ -84,7 +91,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           distance: Math.round(row.distance * 100) / 100,
           lat: parseFloat(row.lat),
           lng: parseFloat(row.lng),
-          stateCode: state === 'MN' ? 'MN' : 'CA',
+          stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
         };
       });
 
@@ -151,7 +158,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         county: row.county,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
-        stateCode: state === 'MN' ? 'MN' : 'CA',
+        stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
       });
     } catch (err) {
       console.error('Error fetching daycare:', err);
@@ -164,7 +171,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
     try {
       const { id } = req.params;
       const { state = 'CA' } = req.query;
-      const stateAbbr = state === 'MN' ? 'MN' : 'CA';
+      const stateAbbr = state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA';
 
       const dbResult = await pool.query(
         `SELECT facility_name, facility_city, facility_hours, place_id FROM app.care_centers WHERE objectid = $1`,
