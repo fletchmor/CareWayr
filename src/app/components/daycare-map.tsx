@@ -96,7 +96,7 @@ const MILES_TO_METERS = 1609.34;
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN;
 const TILE_LAYER_URL = `https://api.mapbox.com/styles/v1/canadawarbler/cjci7o0yb8wwi2srv9i42bfrp/tiles/256/{z}/{x}/{y}?access_token=${MAPBOX_TOKEN}`;
 const TILE_LAYER_ATTRIBUTION =
-  '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Routing by <a href="https://project-osrm.org/">OSRM</a> | Geocoding by <a href="https://nominatim.org/">Nominatim</a>';
+  '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Routing by <a href="https://project-osrm.org/">OSRM</a> | Geocoding by <a href="https://developers.google.com/maps">Google</a>';
 
 // =============================================================================
 // Map Icons
