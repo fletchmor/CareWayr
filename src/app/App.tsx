@@ -140,15 +140,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Clear facility type filter when state changes (CA/MN types are incompatible)
-  const prevLocationStateRef = useRef(locationState);
-  useEffect(() => {
-    if (prevLocationStateRef.current !== locationState) {
-      prevLocationStateRef.current = locationState;
-      setFilters((prev) => ({ ...prev, facilityTypes: [] }));
-    }
-  }, [locationState]);
-
   // Debounce maxDistance so rapid slider movement doesn't flood the server
   const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);
   useEffect(() => {
