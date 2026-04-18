@@ -429,6 +429,7 @@ export default function App() {
           setCareNeeds(needs);
           setSelectedDaycare(null);
           setPinnedDaycare(null);
+          setCommutePolyline(null);
           // Pre-populate facility type filter from selected care types
           const mapped = new Set<string>();
           for (const ct of needs.careTypes) {
