@@ -486,7 +486,7 @@ export function DaycareMap({
       ))}
 
       {/* Daycare markers */}
-      {daycares.map((daycare) => (
+      {daycares.filter(d => typeof d.lat === 'number' && typeof d.lng === 'number' && isFinite(d.lat) && isFinite(d.lng)).map((daycare) => (
         <DaycareMarker
           key={daycare.id}
           daycare={daycare}

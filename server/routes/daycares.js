@@ -14,7 +14,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       // Round to 3 decimal places (~100m) for cache key so nearby searches share results
       const rLat = parseFloat(parseFloat(lat).toFixed(3));
       const rLng = parseFloat(parseFloat(lng).toFixed(3));
-      const cacheKey = `daycares-${rLat}-${rLng}-${radius}-${state.toUpperCase()}`;
+      const cacheKey = `daycares:v2:${rLat}:${rLng}:${radius}:${state.toUpperCase()}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
         return res.json(cached);
@@ -38,8 +38,8 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
             facility_capacity as capacity,
             facility_status as status,
             license_first_date as "firstLicensedDate",
-            lat,
-            long as lng,
+            ST_Y(geom) as lat,
+            ST_X(geom) as lng,
             ST_Distance(
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
@@ -129,8 +129,8 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           license_first_date as "firstLicensedDate",
           county_name as county,
           facility_hours as hours,
-          lat,
-          long as lng
+          COALESCE(lat::float, ST_Y(geom)) as lat,
+          COALESCE(long::float, ST_X(geom)) as lng
         FROM app.care_centers
         WHERE objectid = $1
       `;

@@ -83,8 +83,8 @@ export default function commuteRoutes(app, { pool }) {
             facility_capacity as capacity,
             facility_status as status,
             license_first_date as "firstLicensedDate",
-            lat,
-            long as lng,
+            ST_Y(geom) as lat,
+            ST_X(geom) as lng,
             ST_Distance(
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography
