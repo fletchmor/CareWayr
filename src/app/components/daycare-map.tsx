@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import type { MutableRefObject } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents, Circle, Polyline, AttributionControl, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -226,8 +227,34 @@ interface MapControllerProps {
   commutePolyline?: string | null;
 }
 
-function MapClickHandler({ onClick }: { onClick?: () => void }) {
-  useMapEvents({ click: () => onClick?.() });
+function MapClickHandler({
+  onClick,
+  pinnedDaycare,
+  zoomedInRef,
+  commutePolyline,
+}: {
+  onClick?: () => void;
+  pinnedDaycare: Daycare | null;
+  zoomedInRef: MutableRefObject<boolean>;
+  commutePolyline?: string | null;
+}) {
+  const map = useMap();
+  useMapEvents({
+    click: () => {
+      if (!pinnedDaycare && zoomedInRef.current) {
+        zoomedInRef.current = false;
+        if (commutePolyline) {
+          const points = decodePolyline(commutePolyline);
+          if (points.length > 0) {
+            map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 14 });
+          }
+        } else {
+          map.setZoom(Math.max(map.getZoom() - 2, 13));
+        }
+      }
+      onClick?.();
+    },
+  });
   return null;
 }
 
@@ -289,15 +316,16 @@ function DaycareMarker({ daycare, isPinned, onDaycareClick }: DaycareMarkerProps
 
 interface WorkplaceMarkerProps {
   workplace: Workplace;
+  zoomedInRef: MutableRefObject<boolean>;
 }
 
-function WorkplaceMarker({ workplace }: WorkplaceMarkerProps) {
+function WorkplaceMarker({ workplace, zoomedInRef }: WorkplaceMarkerProps) {
   const map = useMap();
   return (
     <Marker
       position={[workplace.lat, workplace.lng]}
       icon={workplaceIcon}
-      eventHandlers={{ click: () => map.flyTo([workplace.lat, workplace.lng], 15, { animate: true, duration: 0.6 }) }}
+      eventHandlers={{ click: () => { zoomedInRef.current = true; map.flyTo([workplace.lat, workplace.lng], 15, { animate: true, duration: 0.6 }); } }}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -323,9 +351,10 @@ function WorkplaceMarker({ workplace }: WorkplaceMarkerProps) {
 
 interface EmployerMarkerProps {
   company: EmployerCompany;
+  zoomedInRef: MutableRefObject<boolean>;
 }
 
-function EmployerMarker({ company }: EmployerMarkerProps) {
+function EmployerMarker({ company, zoomedInRef }: EmployerMarkerProps) {
   const map = useMap();
   const icon = company.benefits.onSiteDaycare ? employerOnSiteIcon : employerBenefitsIcon;
 
@@ -333,7 +362,7 @@ function EmployerMarker({ company }: EmployerMarkerProps) {
     <Marker
       position={[company.location.lat, company.location.lng]}
       icon={icon}
-      eventHandlers={{ click: () => map.flyTo([company.location.lat, company.location.lng], 15, { animate: true, duration: 0.6 }) }}
+      eventHandlers={{ click: () => { zoomedInRef.current = true; map.flyTo([company.location.lat, company.location.lng], 15, { animate: true, duration: 0.6 }); } }}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -388,6 +417,7 @@ export function DaycareMap({
   const radiusMeters = radiusMiles * MILES_TO_METERS;
   const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
   const multipleLocations = resolvedLocations.length > 1;
+  const zoomedInRef = useRef(false);
 
   return (
     <MapContainer
@@ -403,7 +433,7 @@ export function DaycareMap({
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} />
-      <MapClickHandler onClick={onMapClick} />
+      <MapClickHandler onClick={onMapClick} pinnedDaycare={pinnedDaycare} zoomedInRef={zoomedInRef} commutePolyline={commutePolyline} />
 
       {/* Commute corridor polyline (home → work) */}
       {commutePolyline && (
@@ -447,12 +477,12 @@ export function DaycareMap({
 
       {/* Workplace markers */}
       {workplaces.map((workplace) => (
-        <WorkplaceMarker key={workplace.id} workplace={workplace} />
+        <WorkplaceMarker key={workplace.id} workplace={workplace} zoomedInRef={zoomedInRef} />
       ))}
 
       {/* Employer benefits markers */}
       {employerCompanies.map((company) => (
-        <EmployerMarker key={company.name} company={company} />
+        <EmployerMarker key={company.name} company={company} zoomedInRef={zoomedInRef} />
       ))}
 
       {/* Daycare markers */}

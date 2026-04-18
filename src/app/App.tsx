@@ -21,23 +21,27 @@ interface Filters {
   facilityTypes: string[];
 }
 
-// Facility types from the California CDSS database (no PRESCHOOL type — CA licenses preschools as DAY CARE CENTER)
-const FACILITY_TYPES = [
+const CA_FACILITY_TYPES = [
   { id: "INFANT CENTER", label: "Infant Center", color: "pink" },
   { id: "DAY CARE CENTER", label: "Day Care Center", color: "teal" },
   { id: "SCHOOL AGE DAY CARE CENTER", label: "School Age Center", color: "blue" },
   { id: "SINGLE LICENSED CHILD CARE CENTER", label: "Child Care Center", color: "purple" },
 ];
 
-// Maps needs-form care type IDs to DB facility type values
-// Note: CA has no separate preschool license — preschools are licensed as DAY CARE CENTER
+const MN_FACILITY_TYPES = [
+  { id: "Child Care Center", label: "Child Care Center", color: "teal" },
+  { id: "Certified Child Care Center", label: "Certified Child Care Center", color: "blue" },
+  { id: "Family Child Care", label: "Family Child Care", color: "purple" },
+];
+
+// Maps needs-form care type IDs to DB facility type values (includes both CA and MN type names)
 const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
-  "daycare":           ["DAY CARE CENTER"],
-  "preschool":         ["DAY CARE CENTER", "INFANT CENTER"],
-  "school-age":        ["SCHOOL AGE DAY CARE CENTER"],
-  "childcare-center":  ["SINGLE LICENSED CHILD CARE CENTER"],
-  "after-school":      ["SCHOOL AGE DAY CARE CENTER"],
-  "before-school":     ["SCHOOL AGE DAY CARE CENTER"],
+  "daycare":           ["DAY CARE CENTER", "Child Care Center", "Certified Child Care Center"],
+  "preschool":         ["DAY CARE CENTER", "INFANT CENTER", "Child Care Center", "Certified Child Care Center"],
+  "school-age":        ["SCHOOL AGE DAY CARE CENTER", "Child Care Center", "Certified Child Care Center"],
+  "childcare-center":  ["SINGLE LICENSED CHILD CARE CENTER", "Child Care Center", "Certified Child Care Center"],
+  "after-school":      ["SCHOOL AGE DAY CARE CENTER", "Child Care Center"],
+  "before-school":     ["SCHOOL AGE DAY CARE CENTER", "Child Care Center"],
   "overnight-care":    [],
   "drop-in":           [],
 };
@@ -130,6 +134,15 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Clear facility type filter when state changes (CA/MN types are incompatible)
+  const prevLocationStateRef = useRef(locationState);
+  useEffect(() => {
+    if (prevLocationStateRef.current !== locationState) {
+      prevLocationStateRef.current = locationState;
+      setFilters((prev) => ({ ...prev, facilityTypes: [] }));
+    }
+  }, [locationState]);
 
   // Debounce maxDistance so rapid slider movement doesn't flood the server
   const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);
@@ -520,7 +533,7 @@ export default function App() {
                     Facility Type
                   </label>
                   <div className="space-y-2">
-                    {FACILITY_TYPES.map((type) => (
+                    {(locationState === "MN" ? MN_FACILITY_TYPES : CA_FACILITY_TYPES).map((type) => (
                       <button
                         key={type.id}
                         onClick={() => {
@@ -733,7 +746,7 @@ export default function App() {
               <div className="absolute top-4 right-4 bg-white rounded-xl shadow-lg p-2 z-[1000] flex gap-2">
                 <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<img src="/updated-baby.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
                 <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<img src="/businesses.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
-                <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-green-100 text-green-700" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
+                <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-orange-100 text-orange-600" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
                 <MapToggleButton active={showOnSiteDaycarePins} activeClass="bg-amber-100 text-amber-700" icon={<Star className="size-4 text-amber-500" aria-hidden="true" />} label="On-Site Daycare" title="Toggle on-site daycare employers" onClick={() => setShowOnSiteDaycarePins(!showOnSiteDaycarePins)} />
               </div>
               {/* Pinned daycare info box */}
