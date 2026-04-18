@@ -59,7 +59,7 @@ function MapToggleButton({ active, activeClass, icon, label, title, onClick }: M
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${active ? activeClass : "bg-gray-100 text-gray-500"}`}
+      className={`flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active ? activeClass : "bg-gray-100 text-gray-500"}`}
       title={title}
     >
       {icon}
@@ -743,7 +743,7 @@ export default function App() {
                 radiusMiles={filters.maxDistance}
               />
               {/* Map Pin Toggle Controls */}
-              <div className="absolute top-4 right-4 bg-white rounded-xl shadow-lg p-2 z-[1000] flex gap-2">
+              <div className="absolute top-0 inset-x-0 bg-white border-b border-gray-200 shadow-sm px-3 py-2 z-[1000] flex gap-2">
                 <MapToggleButton active={showDaycarePins} activeClass="bg-teal-100 text-teal-700" icon={<img src="/updated-baby.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
                 <MapToggleButton active={showWorkplacePins} activeClass="bg-purple-100 text-purple-700" icon={<img src="/businesses.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
                 <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-orange-100 text-orange-600" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />

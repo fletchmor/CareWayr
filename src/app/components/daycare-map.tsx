@@ -428,8 +428,8 @@ export function DaycareMap({
       attributionControl={false}
       zoomControl={false}
     >
-      <ZoomControl position="bottomright" />
       <AttributionControl prefix='<a href="https://leafletjs.com">Leaflet</a>' />
+      <ZoomControl position="bottomright" />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
       <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} />

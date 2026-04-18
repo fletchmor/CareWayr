@@ -37,7 +37,7 @@ button, a, [role="button"] {
   z-index: 1100 !important;
 }
 
-/* Push zoom control above the attribution bar (~20px) */
+/* Push zoom control just above the attribution bar */
 .leaflet-bottom.leaflet-right .leaflet-control-zoom {
-  margin-bottom: 24px;
+  margin-bottom: 4px;
 }
