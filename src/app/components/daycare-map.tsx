@@ -319,7 +319,7 @@ function DaycareMarker({ daycare, isPinned, onDaycareClick }: DaycareMarkerProps
           <div className="flex items-center gap-2 mt-2 text-sm">
             <span className="text-teal-600 font-medium">{daycare.distance} mi</span>
             <span className="text-gray-400">|</span>
-            <span className="text-gray-600">Capacity: {daycare.capacity}</span>
+            <span className="text-gray-600">Capacity: {daycare.capacity || "Unavailable"}</span>
           </div>
         </div>
       </Popup>
@@ -450,18 +450,30 @@ export function DaycareMap({
 
       {/* Commute corridor polyline (home → work) */}
       {commutePolyline && (
-        <Polyline
-          positions={decodePolyline(commutePolyline)}
-          pathOptions={{ color: "#f97316", weight: 6, opacity: 1 }}
-        />
+        <>
+          <Polyline
+            positions={decodePolyline(commutePolyline)}
+            pathOptions={{ color: "white", weight: 6, opacity: 0.6 }}
+          />
+          <Polyline
+            positions={decodePolyline(commutePolyline)}
+            pathOptions={{ color: "#f97316", weight: 3, opacity: 0.9, dashArray: "10 7" }}
+          />
+        </>
       )}
 
       {/* Pinned daycare route polyline */}
       {routePolyline && (
-        <Polyline
-          positions={decodePolyline(routePolyline)}
-          pathOptions={{ color: "#f97316", weight: 5, opacity: 0.7 }}
-        />
+        <>
+          <Polyline
+            positions={decodePolyline(routePolyline)}
+            pathOptions={{ color: "white", weight: 5, opacity: 0.5 }}
+          />
+          <Polyline
+            positions={decodePolyline(routePolyline)}
+            pathOptions={{ color: "#f97316", weight: 3, opacity: 0.8, dashArray: "10 7" }}
+          />
+        </>
       )}
 
       {/* Search radius circles — hidden in commute mode */}

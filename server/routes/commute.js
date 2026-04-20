@@ -25,7 +25,7 @@ function decodePolyline(encoded) {
 export default function commuteRoutes(app, { pool }) {
   // GET /api/daycares/commute — must be registered before /api/daycares/:id
   app.get('/api/daycares/commute', async (req, res) => {
-    const { lat1, lng1, lat2, lng2, buffer = '0.25', state = 'CA' } = req.query;
+    const { lat1, lng1, lat2, lng2, buffer = '0.5', state = 'CA' } = req.query;
 
     if (!lat1 || !lng1 || !lat2 || !lng2) {
       return res.status(400).json({ error: 'lat1, lng1, lat2, lng2 are required' });

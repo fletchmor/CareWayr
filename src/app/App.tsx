@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints, Star } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
-import { DaycareDetail } from "@/app/components/daycare-detail";
+import { DaycareDetail, prefetchDaycareHours } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
 import { NeedsForm, type CareNeeds } from "@/app/pages/needs-form";
 import { DaycareMap, type Workplace, type EmployerCompany } from "@/app/components/daycare-map";
@@ -445,7 +445,7 @@ export default function App() {
     );
   }
 
-  const activeFilterCount = (filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
+  const activeFilterCount = (!isCommuteMode && filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
 
   return (
     <div className="h-screen-ios flex flex-col bg-gray-50">
@@ -500,8 +500,8 @@ export default function App() {
 
               {/* Filters Content */}
               <div className="flex-1 overflow-y-auto p-4">
-                {/* Distance Filter */}
-                <div className="mb-6">
+                {/* Distance Filter — hidden in commute mode */}
+                <div className={`mb-6 ${isCommuteMode ? "hidden" : ""}`}>
                   <label className="block text-sm font-medium text-gray-900 mb-3">
                     Maximum Distance
                   </label>
@@ -678,7 +678,7 @@ export default function App() {
               </div>
             ) : (
               filteredDaycares.map(daycare => (
-                <div key={daycare.id} id={`daycare-${daycare.id}`}>
+                <div key={daycare.id} id={`daycare-${daycare.id}`} onMouseEnter={() => prefetchDaycareHours(daycare.id, daycare.stateCode)}>
                   <DaycareCard
                     daycare={daycare}
                     isSelected={selectedDaycare?.id === daycare.id}

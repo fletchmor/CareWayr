@@ -174,7 +174,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       const stateAbbr = state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA';
 
       const dbResult = await pool.query(
-        `SELECT facility_name, facility_city, facility_hours, place_id FROM app.care_centers WHERE objectid = $1`,
+        `SELECT facility_name, facility_city, facility_hours, facility_telephone, place_id FROM app.care_centers WHERE objectid = $1`,
         [parseInt(id)]
       );
 
@@ -184,12 +184,12 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
       const row = dbResult.rows[0];
 
-      if (row.facility_hours) {
-        return res.json({ hours: row.facility_hours });
+      if (row.facility_hours && row.facility_telephone) {
+        return res.json({ hours: row.facility_hours, phone: row.facility_telephone });
       }
 
       if (!GOOGLE_PLACES_API_KEY) {
-        return res.json({ hours: null });
+        return res.json({ hours: row.facility_hours || null, phone: row.facility_telephone || null });
       }
 
       let placeId = row.place_id;
@@ -201,7 +201,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         const findData = await findRes.json();
 
         if (findData.status !== 'OK' || !findData.candidates?.length) {
-          return res.json({ hours: null });
+          return res.json({ hours: row.facility_hours || null, phone: row.facility_telephone || null });
         }
 
         placeId = findData.candidates[0].place_id;
@@ -212,21 +212,33 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       }
 
       const detailsRes = await fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=opening_hours&key=${GOOGLE_PLACES_API_KEY}`
+        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=opening_hours,formatted_phone_number&key=${GOOGLE_PLACES_API_KEY}`
       );
       const detailsData = await detailsRes.json();
 
       const weekdayText = detailsData.result?.opening_hours?.weekday_text;
       const hours = weekdayText?.length ? weekdayText.join('\n') : null;
+      const phone = detailsData.result?.formatted_phone_number || null;
 
-      if (hours) {
+      const updates = [];
+      const values = [];
+      if (hours && !row.facility_hours) {
+        updates.push(`facility_hours = $${updates.length + 1}`);
+        values.push(hours);
+      }
+      if (phone && !row.facility_telephone) {
+        updates.push(`facility_telephone = $${updates.length + 1}`);
+        values.push(phone);
+      }
+      if (updates.length > 0) {
+        values.push(parseInt(id));
         await pool.query(
-          `UPDATE app.care_centers SET facility_hours = $1 WHERE objectid = $2`,
-          [hours, parseInt(id)]
+          `UPDATE app.care_centers SET ${updates.join(', ')} WHERE objectid = $${values.length}`,
+          values
         );
       }
 
-      res.json({ hours });
+      res.json({ hours: hours || row.facility_hours || null, phone: phone || row.facility_telephone || null });
     } catch (err) {
       console.error('Error fetching hours:', err);
       res.status(500).json({ error: err.message });

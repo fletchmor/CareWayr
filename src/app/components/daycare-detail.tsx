@@ -283,6 +283,21 @@ function CleanRecordBadge() {
 }
 
 // =============================================================================
+// Hours/phone cache — persists across detail panel open/close
+// =============================================================================
+
+const hoursCache = new Map<string, { hours: string | null; phone: string | null }>();
+
+export function prefetchDaycareHours(id: string, stateCode?: string) {
+  if (hoursCache.has(id)) return;
+  const stateParam = stateCode ? `?state=${stateCode}` : '';
+  fetch(`${API_URL}/api/daycares/${id}/hours${stateParam}`)
+    .then(res => res.ok ? res.json() : null)
+    .then(data => { if (data) hoursCache.set(id, { hours: data.hours ?? null, phone: data.phone ?? null }); })
+    .catch(() => {});
+}
+
+// =============================================================================
 // Main Component
 // =============================================================================
 
@@ -298,6 +313,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   const [hours, setHours] = useState<string | null>(daycare.hours || null);
   const [hoursLoading, setHoursLoading] = useState(false);
   const [hoursError, setHoursError] = useState(false);
+  const [phone, setPhone] = useState<string | null>(daycare.phone || null);
 
   useEffect(() => {
     if (daycare.facilityNumber && daycare.stateCode === 'CA') {
@@ -325,12 +341,27 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
   }, [daycare.lat, daycare.lng, userLocation?.lat, userLocation?.lng]);
 
   useEffect(() => {
-    if (daycare.hours || !daycare.id || hoursError) return;
+    if (!daycare.id || hoursError) return;
+
+    const cached = hoursCache.get(daycare.id);
+    if (cached) {
+      if (cached.hours) setHours(cached.hours);
+      if (cached.phone && !daycare.phone) setPhone(cached.phone);
+      return;
+    }
+
+    if (daycare.hours) return;
+
     setHoursLoading(true);
     const stateParam = daycare.stateCode ? `?state=${daycare.stateCode}` : '';
     fetch(`${API_URL}/api/daycares/${daycare.id}/hours${stateParam}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (data?.hours) setHours(data.hours); })
+      .then((data) => {
+        const result = { hours: data?.hours ?? null, phone: data?.phone ?? null };
+        hoursCache.set(daycare.id, result);
+        if (result.hours) setHours(result.hours);
+        if (result.phone && !daycare.phone) setPhone(result.phone);
+      })
       .catch(() => { setHoursError(true); })
       .finally(() => setHoursLoading(false));
   }, [daycare.id, daycare.hours, daycare.stateCode, hoursError]);
@@ -402,8 +433,8 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
       <div className="flex-1 overflow-y-auto p-6">
         {/* Quick Info */}
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <InfoCard icon={Phone} label="Phone" value={daycare.phone || "N/A"} />
-          <InfoCard icon={Users} label="Capacity" value={`${daycare.capacity} children`} />
+          <InfoCard icon={Phone} label="Phone" value={phone || "N/A"} />
+          <InfoCard icon={Users} label="Capacity" value={daycare.capacity ? `${daycare.capacity} children` : "Unavailable"} />
         </div>
 
         {/* Distance & Travel Time */}
@@ -446,7 +477,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
             <FacilityInfoRow
               icon={Users}
               label="Facility Capacity"
-              value={`${daycare.capacity} children`}
+              value={daycare.capacity ? `${daycare.capacity} children` : "Unavailable"}
             />
             <FacilityInfoRow
               icon={Calendar}
@@ -618,9 +649,9 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
       {/* Footer Actions */}
       <footer className="p-4 border-t border-gray-100 bg-white shrink-0">
         <div className="flex flex-col gap-3">
-          {daycare.phone && (
+          {phone && (
             <a
-              href={`tel:${daycare.phone}`}
+              href={`tel:${phone}`}
               className="w-full inline-flex items-center justify-center gap-2 bg-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:bg-teal-700 transition-colors"
             >
               <Phone className="size-4" aria-hidden="true" />

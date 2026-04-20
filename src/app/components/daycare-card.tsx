@@ -179,7 +179,7 @@ export function DaycareCard({
           {daycare.facilityType && <FacilityBadge type={daycare.facilityType} />}
 
           <div className="flex items-center gap-3 text-sm text-gray-600">
-            <span>Capacity: {daycare.capacity}</span>
+            <span>Capacity: {daycare.capacity || "Unavailable"}</span>
 
             {daycare.hours && (
               <>

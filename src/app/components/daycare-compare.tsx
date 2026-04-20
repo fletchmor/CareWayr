@@ -143,7 +143,7 @@ export function DaycareCompare({ daycares, onClose, onViewDetail }: DaycareCompa
           <CompareRow
             label="Capacity"
             icon={Users}
-            values={daycares.map((d) => `${d.capacity} children`)}
+            values={daycares.map((d) => d.capacity ? `${d.capacity} children` : "Unavailable")}
           />
 
           <CompareRow

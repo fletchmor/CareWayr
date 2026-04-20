@@ -368,9 +368,10 @@ interface FormSectionProps {
   title: string;
   children: React.ReactNode;
   delay?: number;
+  headerRight?: React.ReactNode;
 }
 
-function FormSection({ icon: Icon, imgSrc, title, children, delay = 0 }: FormSectionProps) {
+function FormSection({ icon: Icon, imgSrc, title, children, delay = 0, headerRight }: FormSectionProps) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 20 }}
@@ -378,14 +379,17 @@ function FormSection({ icon: Icon, imgSrc, title, children, delay = 0 }: FormSec
       transition={{ duration: 0.5, delay }}
       className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-gray-100"
     >
-      <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
-        {imgSrc ? (
-          <img src={imgSrc} alt="" aria-hidden="true" className="size-9 object-contain mix-blend-multiply" />
-        ) : (
-          <Icon className="size-5 text-teal-600" aria-hidden="true" />
-        )}
-        {title}
-      </h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
+          {imgSrc ? (
+            <img src={imgSrc} alt="" aria-hidden="true" className="size-9 object-contain mix-blend-multiply" />
+          ) : (
+            <Icon className="size-5 text-teal-600" aria-hidden="true" />
+          )}
+          {title}
+        </h2>
+        {headerRight}
+      </div>
       {children}
     </motion.section>
   );
@@ -731,7 +735,6 @@ export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
     children.every((c) => c.age) &&
     careTypes.length > 0 &&
     daySchedules.length > 0 &&
-    startDate !== "" &&
     locations.some((loc) => loc.resolved !== null);
 
   return (
@@ -774,7 +777,27 @@ export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
 
           <form onSubmit={handleSubmit} className="space-y-10">
             {/* Location Section */}
-            <FormSection icon={MapPin} imgSrc="/orange-pin.png" title="Your Location" delay={0.05}>
+            <FormSection
+              icon={MapPin}
+              imgSrc="/orange-pin.png"
+              title="Your Location"
+              delay={0.05}
+              headerRight={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocations([{ id: "1", name: "Home", input: "", resolved: null, loading: false, error: null }]);
+                    setChildren([{ id: "1", age: "" }]);
+                    setCareTypes([]);
+                    setDaySchedules([]);
+                    setStartDate("");
+                  }}
+                  className="text-sm text-gray-500 hover:text-gray-700 border border-gray-200 hover:border-gray-300 px-3 py-1 rounded-lg transition-colors bg-white"
+                >
+                  Clear
+                </button>
+              }
+            >
               <p className="text-gray-600 mb-4">
                 {locations.length === 1
                   ? "Enter your home address to find nearby daycares, or add your work address to search along your commute."
@@ -912,8 +935,13 @@ export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
               icon={CalendarDays}
               title="When Do You Need to Start?"
               delay={0.4}
+              headerRight={
+                <span className="text-xs font-medium text-gray-400 border border-gray-200 px-2.5 py-1 rounded-lg bg-white">
+                  Coming soon
+                </span>
+              }
             >
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 opacity-40 pointer-events-none select-none">
                 {START_DATE_OPTIONS.map((option) => (
                   <StartDateButton
                     key={option.id}
