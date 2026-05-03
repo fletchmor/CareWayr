@@ -540,7 +540,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl">
                 <img
-                  src="/map-preview.png"
+                  src="/landing-map.png"
                   alt="CareWayr map showing licensed childcare centers in San Jose"
                   className="w-full object-cover"
                 />
