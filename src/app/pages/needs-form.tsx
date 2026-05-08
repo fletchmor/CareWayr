@@ -427,6 +427,7 @@ function LocationRow({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -442,14 +443,21 @@ function LocationRow({
   // Debounced suggestion fetch
   const fetchSuggestions = useCallback((value: string) => {
     if (value.trim().length < 2) { setSuggestions([]); return; }
-    fetch(`${API_URL}/api/geocode/suggest?q=${encodeURIComponent(value)}`)
+    if (abortRef.current) abortRef.current.abort();
+    abortRef.current = new AbortController();
+    fetch(`${API_URL}/api/geocode/suggest?q=${encodeURIComponent(value)}`, { signal: abortRef.current.signal })
       .then(r => r.ok ? r.json() : [])
       .then(data => { setSuggestions(data); setShowSuggestions(data.length > 0); })
-      .catch(() => setSuggestions([]));
+      .catch((err) => { if (err.name !== 'AbortError') setSuggestions([]); });
   }, []);
 
   useEffect(() => {
-    if (entry.resolved) { setSuggestions([]); setShowSuggestions(false); return; }
+    if (entry.resolved) {
+      if (abortRef.current) abortRef.current.abort();
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
     const timer = setTimeout(() => fetchSuggestions(entry.input), 500);
     return () => clearTimeout(timer);
   }, [entry.input, entry.resolved, fetchSuggestions]);
@@ -486,6 +494,7 @@ function LocationRow({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
+                if (abortRef.current) abortRef.current.abort();
                 setShowSuggestions(false);
                 if (entry.input.trim()) onSearch(entry.id, entry.input.trim());
               }
