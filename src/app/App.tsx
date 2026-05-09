@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
-import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints, Star } from "lucide-react";
+import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints, Star, AlertTriangle } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail, prefetchDaycareHours } from "@/app/components/daycare-detail";
 import { LandingPage } from "@/app/pages/landing-page";
@@ -92,10 +92,16 @@ export default function App() {
   const [showOnSiteDaycarePins, setShowOnSiteDaycarePins] = useState(false);
   const [selectedEmployerName, setSelectedEmployerName] = useState<string | null>(null);
   const [employerBenefitsPreviousView, setEmployerBenefitsPreviousView] = useState<AppView>("landing");
+  const [conciergePreviousView, setConciergePreviousView] = useState<AppView>("landing");
   const [ebLocationInput, setEbLocationInput] = useState("");
   const [ebLocation, setEbLocation] = useState<{ lat: number; lng: number; label: string } | null>(null);
   const [ebLocationLoading, setEbLocationLoading] = useState(false);
   const [ebLocationError, setEbLocationError] = useState<string | null>(null);
+  const [ebSuggestions, setEbSuggestions] = useState<Array<{ label: string; lat: number; lng: number; state: string }>>([]);
+  const [ebShowSuggestions, setEbShowSuggestions] = useState(false);
+  const ebContainerRef = useRef<HTMLDivElement>(null);
+  const ebAbortRef = useRef<AbortController | null>(null);
+  const [inspectionDisclaimerDismissed, setInspectionDisclaimerDismissed] = useState(false);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -125,6 +131,7 @@ export default function App() {
 
   // Always-current scroll position tracked synchronously via scroll listener
   const currentScrollY = useRef(0);
+  const landingScrollY = useRef(0);
   useEffect(() => {
     const onScroll = () => { currentScrollY.current = window.scrollY; };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -177,8 +184,35 @@ export default function App() {
       setEbLocationInput("");
       setEbLocation(null);
       setEbLocationError(null);
+      setEbSuggestions([]);
+      setEbShowSuggestions(false);
     }
   }, [currentView]);
+
+  // Close EB suggestion dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ebContainerRef.current && !ebContainerRef.current.contains(e.target as Node)) {
+        setEbShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  // Debounced EB location suggestion fetch
+  useEffect(() => {
+    if (ebLocationInput.trim().length < 2) { setEbSuggestions([]); return; }
+    const timer = setTimeout(() => {
+      if (ebAbortRef.current) ebAbortRef.current.abort();
+      ebAbortRef.current = new AbortController();
+      fetch(`${API_URL}/api/geocode/suggest?q=${encodeURIComponent(ebLocationInput)}`, { signal: ebAbortRef.current.signal })
+        .then(r => r.ok ? r.json() : [])
+        .then(data => { setEbSuggestions(data); setEbShowSuggestions(data.length > 0); })
+        .catch(err => { if (err.name !== 'AbortError') setEbSuggestions([]); });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [ebLocationInput]);
 
   // Debounce maxDistance so rapid slider movement doesn't flood the server
   const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);
@@ -376,19 +410,26 @@ export default function App() {
     ...(showOnSiteDaycarePins ? employerBenefits.filter(c => c.benefits.onSiteDaycare) : []),
   ], [showEmployerBenefitsPins, showOnSiteDaycarePins, employerBenefits]);
 
+  const backToLanding = () => {
+    restoredScrollY.current = landingScrollY.current;
+    isPoppingRef.current = true;
+    setCurrentView("landing");
+  };
+
   // Show landing page
   if (currentView === "landing") {
     return (
       <LandingPage
-        onGetStarted={() => setCurrentView("needs-form")}
-        onAbout={() => setCurrentView("about")}
+        onGetStarted={() => { landingScrollY.current = currentScrollY.current; setCurrentView("needs-form"); }}
+        onAbout={() => { landingScrollY.current = currentScrollY.current; setCurrentView("about"); }}
         onEmployerBenefits={() => {
+          landingScrollY.current = currentScrollY.current;
           setSelectedEmployerName(null);
           setEmployerBenefitsPreviousView("landing");
           setCurrentView("employer-benefits");
         }}
         onTrust={() => setCurrentView("news")}
-        onConcierge={() => setCurrentView("concierge")}
+        onConcierge={() => { landingScrollY.current = currentScrollY.current; setConciergePreviousView("landing"); setCurrentView("concierge"); }}
       />
     );
   }
@@ -428,7 +469,7 @@ export default function App() {
         <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
           <div className="px-6 py-4 flex items-center justify-between">
             <button
-              onClick={() => setCurrentView(employerBenefitsPreviousView)}
+              onClick={employerBenefitsPreviousView === "search" ? () => setCurrentView("search") : backToLanding}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <ArrowLeft className="size-5" />
@@ -474,19 +515,50 @@ export default function App() {
           <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
             <p className="text-sm font-medium text-gray-700 flex items-center gap-2">
               <MapPin className="size-4 text-teal-600" />
-              Currently showing results near <span className="text-teal-700 font-semibold">{ebLabel}</span>
+              {(ebLocation || careNeeds)
+                ? <>Currently showing results near <span className="text-teal-700 font-semibold">{ebLabel}</span></>
+                : "Enter a location below to find employers near you."}
             </p>
             <form
-              onSubmit={(e) => { e.preventDefault(); geocodeEbLocation(); }}
+              onSubmit={(e) => { e.preventDefault(); setEbShowSuggestions(false); geocodeEbLocation(); }}
               className="flex gap-2"
             >
-              <input
-                type="text"
-                placeholder="Search a different location (city, zip, or address)..."
-                value={ebLocationInput}
-                onChange={(e) => setEbLocationInput(e.target.value)}
-                className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-              />
+              <div ref={ebContainerRef} className="relative flex-1">
+                <input
+                  type="text"
+                  placeholder="Search a different location (city, zip, or address)..."
+                  value={ebLocationInput}
+                  onChange={(e) => { setEbLocationInput(e.target.value); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); setEbShowSuggestions(false); geocodeEbLocation(); }
+                    if (e.key === "Escape") setEbShowSuggestions(false);
+                  }}
+                  onFocus={() => { if (ebSuggestions.length > 0) setEbShowSuggestions(true); }}
+                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                />
+                {ebShowSuggestions && ebSuggestions.length > 0 && (
+                  <ul className="absolute z-50 left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                    {ebSuggestions.map((s, i) => (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setEbLocationInput(s.label);
+                            setEbLocation({ lat: s.lat, lng: s.lng, label: s.label });
+                            setEbShowSuggestions(false);
+                            setEbSuggestions([]);
+                          }}
+                          className="w-full text-left px-4 py-3 text-sm text-gray-800 hover:bg-teal-50 flex items-start gap-2 border-b border-gray-100 last:border-0"
+                        >
+                          <MapPin className="size-4 text-teal-500 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span className="line-clamp-2">{s.label}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <button
                 type="submit"
                 disabled={ebLocationLoading || !ebLocationInput.trim()}
@@ -499,12 +571,19 @@ export default function App() {
             {ebLocationError && <p className="text-sm text-red-600">{ebLocationError}</p>}
           </div>
 
-          <EmployerBenefits
-            lat={ebLat}
-            lng={ebLng}
-            radius={50}
-            initialSearch={selectedEmployerName ?? undefined}
-          />
+          {(ebLocation || careNeeds) ? (
+            <EmployerBenefits
+              lat={ebLat}
+              lng={ebLng}
+              radius={50}
+              initialSearch={selectedEmployerName ?? undefined}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
+              <Building2 className="size-12 text-gray-300 mb-4" />
+              <p className="text-gray-500 text-sm">Enter your location above to find employers with childcare benefits near you.</p>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -512,14 +591,14 @@ export default function App() {
 
   // Show about page
   if (currentView === "about") {
-    return <AboutPage onBack={() => window.history.back()} />;
+    return <AboutPage onBack={backToLanding} />;
   }
 
   // Show concierge page
   if (currentView === "concierge") {
     return (
       <ConciergePage
-        onBack={() => setCurrentView(careNeeds ? "search" : "landing")}
+        onBack={conciergePreviousView === "search" ? () => setCurrentView("search") : backToLanding}
         onGetStarted={() => {
           // Future feature: consultation scheduling
           alert("Consultation scheduling coming soon! Please contact us directly.");
@@ -538,6 +617,7 @@ export default function App() {
           setSelectedDaycare(null);
           setPinnedDaycare(null);
           setCommutePolyline(null);
+          setInspectionDisclaimerDismissed(false);
           // Pre-populate facility type filter from selected care types
           const mapped = new Set<string>();
           for (const ct of needs.careTypes) {
@@ -548,7 +628,11 @@ export default function App() {
           setFilters((prev) => ({ ...prev, facilityTypes: [...mapped] }));
           setCurrentView("search");
         }}
-        onBack={() => window.history.back()}
+        onBack={() => {
+          restoredScrollY.current = landingScrollY.current;
+          isPoppingRef.current = true;
+          setCurrentView("landing");
+        }}
       />
     );
   }
@@ -726,6 +810,24 @@ export default function App() {
             </div>
           </div>
 
+          {/* Inspection data disclaimer for non-CA states */}
+          {(primaryLocation?.state === 'MN' || primaryLocation?.state === 'WA') && !inspectionDisclaimerDismissed && (
+            <div className="px-4 py-3 bg-amber-50 border-b border-amber-200 shrink-0 flex items-start gap-3">
+              <AlertTriangle className="size-4 text-amber-600 mt-0.5 shrink-0" />
+              <p className="text-sm text-amber-800 flex-1">
+                Inspection and complaint report data is only available for California centers. This information isn't shown for {primaryLocation?.state === 'WA' ? 'Washington' : 'Minnesota'} locations.
+              </p>
+              <button
+                type="button"
+                onClick={() => setInspectionDisclaimerDismissed(true)}
+                className="p-0.5 text-amber-600 hover:text-amber-800 transition-colors shrink-0"
+                aria-label="Dismiss"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
+
           {/* Comparison Mode Bar */}
           {comparedDaycares.length > 0 && (
             <div className="px-4 py-3 bg-teal-50 border-b border-teal-100 shrink-0">
@@ -823,7 +925,7 @@ export default function App() {
               onClose={() => {
                 setSelectedDaycare(null);
               }}
-              onConcierge={() => setCurrentView("concierge")}
+              onConcierge={() => { setConciergePreviousView("search"); setCurrentView("concierge"); }}
             />
           ) : (
             <div className="flex-1 relative">
@@ -916,7 +1018,7 @@ export default function App() {
             onClose={() => {
               setSelectedDaycare(null);
             }}
-            onConcierge={() => setCurrentView("concierge")}
+            onConcierge={() => { setConciergePreviousView("search"); setCurrentView("concierge"); }}
           />
         </div>
       )}
