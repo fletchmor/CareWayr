@@ -2,7 +2,6 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import {
   MapPin,
-  Heart,
   ArrowRight,
   X,
   LucideIcon,
@@ -98,7 +97,7 @@ const getFeatures = (
   {
     imgSrc: "/hamburger.png",
     title: "Filter!",
-    description: "Search by age group, hours, price, public assistance acceptance, and inspection history.",
+    description: "Look for what matters most, when and where you need it.",
     hoverStat: "66% of parents say it's hard to find childcare that fits their specific needs. Now you can filter for exactly what matters to you.",
     color: { iconBg: "bg-gray-100", iconText: "text-gray-700", hoverBg: "group-hover:bg-gray-200", actionText: "text-gray-700 group-hover:text-gray-800" },
   },
@@ -106,7 +105,7 @@ const getFeatures = (
     imgSrc: "/businesses-benefits.png",
     title: "Benefit!",
     description: "See if your employer offers childcare benefits — on-site daycare, backup care, stipends, and more.",
-    hoverStat: "Most parents don't know which centers near them accept employer childcare benefits. CareWayr puts that on the map for you.",
+    hoverStat: "Which childcare centers accept employer provided benefits? CareWayr puts that on the map for you.",
     action: onEmployerBenefits,
     actionLabel: "Search employer benefits",
     color: { iconBg: "bg-teal-100", iconText: "text-teal-600", hoverBg: "group-hover:bg-teal-200", actionText: "text-teal-600 group-hover:text-teal-700" },
@@ -520,7 +519,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
                 Find Your <span className="text-teal-600"> Way </span> to the Right Childcare
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                CareWayr helps every family find safe, reliable childcare through objective data, transparent information, and a platform with everything in one place.
+                CareWayr, the decision engine to  find safe, reliable childcare using objective data.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
@@ -665,7 +664,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
           >
             <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')] opacity-50" />
             <div className="relative">
-              <Heart className="size-12 mx-auto mb-6 text-teal-200" aria-hidden="true" />
+              <img src="/logo.png" alt="CareWayr" className="h-12 mx-auto mb-6 rounded-lg opacity-90 mix-blend-screen" aria-hidden="true" />
               <h2 className="text-3xl sm:text-4xl font-bold mb-4">
                 Ready to Find Your Child's Second Home?
               </h2>

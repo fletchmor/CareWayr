@@ -32,6 +32,7 @@ button, a, [role="button"] {
   padding-right: env(safe-area-inset-right);
 }
 
+
 /* Keep Leaflet popups above map overlay controls (toggle bar z-index: 1000) */
 .leaflet-popup-pane {
   z-index: 1100 !important;

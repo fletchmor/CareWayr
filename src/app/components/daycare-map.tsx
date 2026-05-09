@@ -103,31 +103,6 @@ const TILE_LAYER_ATTRIBUTION =
 // Map Icons
 // =============================================================================
 
-// Builds an SVG map pin with a raster image inside the pin head
-const makePinHtmlWithImage = (
-  bgColor: string,
-  borderColor: string,
-  imgSrc: string,
-  scale = 1,
-  multiply = true
-) => {
-  const w = Math.round(30 * scale);
-  const h = Math.round(42 * scale);
-  return `<div style="width:${w}px;height:${h}px;filter:drop-shadow(0 2px 5px rgba(0,0,0,0.32));">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 30 42">
-      <defs>
-        <clipPath id="pin-img-clip">
-          <circle cx="15" cy="14" r="12"/>
-        </clipPath>
-      </defs>
-      <path d="M15,1 C7.3,1 1,7.3 1,15 C1,24 15,41 15,41 C15,41 29,24 29,15 C29,7.3 22.7,1 15,1 Z"
-        fill="${bgColor}" stroke="${borderColor}" stroke-width="2"/>
-      <image href="${imgSrc}" x="2" y="2" width="26" height="26"
-        preserveAspectRatio="xMidYMid meet" clip-path="url(#pin-img-clip)"${multiply ? ' style="mix-blend-mode:multiply"' : ''}/>
-    </svg>
-  </div>`;
-};
-
 // Builds an SVG map pin with any lucide-style icon inside the pin head
 const makePinHtml = (
   bgColor: string,
@@ -154,20 +129,18 @@ const makePinHtml = (
 const STAR_PATHS = `<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>`;
 
 
-const defaultIcon = L.divIcon({
-  html: makePinHtmlWithImage("white", "#0d9488", "/updated-baby.png"),
-  iconSize: [30, 42],
-  iconAnchor: [15, 41],
-  popupAnchor: [0, -42],
-  className: "daycare-marker",
+const defaultIcon = L.icon({
+  iconUrl: "/center-icon.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
 });
 
-const selectedIcon = L.divIcon({
-  html: makePinHtmlWithImage("white", "#0d9488", "/updated-baby.png", 1.3),
-  iconSize: [39, 55],
-  iconAnchor: [20, 54],
-  popupAnchor: [0, -55],
-  className: "daycare-marker daycare-marker--selected",
+const selectedIcon = L.icon({
+  iconUrl: "/center-icon.png",
+  iconSize: [52, 52],
+  iconAnchor: [26, 52],
+  popupAnchor: [0, -52],
 });
 
 const userIcon = L.divIcon({
@@ -178,30 +151,25 @@ const userIcon = L.divIcon({
   className: "user-location-marker",
 });
 
-const workplaceIcon = L.divIcon({
-  html: makePinHtmlWithImage("white", "#7c3aed", "/businesses.png"),
-  iconSize: [30, 42],
-  iconAnchor: [15, 41],
-  popupAnchor: [0, -42],
-  className: "workplace-marker",
+const workplaceIcon = L.icon({
+  iconUrl: "/workplace.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
 });
 
-// White background with orange outline — distinct from teal daycare and purple workplace pins
-const employerBenefitsIcon = L.divIcon({
-  html: makePinHtmlWithImage("white", "#f97316", "/businesses-benefits.png"),
-  iconSize: [30, 42],
-  iconAnchor: [15, 41],
-  popupAnchor: [0, -42],
-  className: "employer-benefits-marker",
+const employerBenefitsIcon = L.icon({
+  iconUrl: "/workplace-benefits.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
 });
 
-// Solid amber background with star — distinct from both daycares and employer benefits
-const employerOnSiteIcon = L.divIcon({
-  html: makePinHtml("#d97706", "#b45309", STAR_PATHS, "white", "white", 1.1),
-  iconSize: [33, 46],
-  iconAnchor: [17, 45],
-  popupAnchor: [0, -46],
-  className: "employer-onsite-marker",
+const employerOnSiteIcon = L.icon({
+  iconUrl: "/onsite.png",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
 });
 
 L.Marker.prototype.options.icon = defaultIcon;
