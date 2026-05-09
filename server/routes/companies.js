@@ -782,7 +782,7 @@ export default function companyRoutes(app) {
       });
     } catch (err) {
       console.error('Error fetching childcare benefits:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

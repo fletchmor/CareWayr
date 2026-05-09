@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import rateLimit from 'express-rate-limit';
 import pool from './db.js';
 import healthRoutes from './routes/health.js';
 import commuteRoutes from './routes/commute.js';
@@ -17,8 +18,18 @@ const app = express();
 const port = process.env.PORT || 3001;
 const GOOGLE_PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
 
-app.use(cors());
+app.use(cors({ origin: ['https://carewayr.vercel.app', 'https://www.carewayr.com', 'https://carewayr.com', 'http://localhost:5173'] }));
 app.use(express.json());
+
+// Global rate limit — 120 req/min per IP
+app.use(rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false }));
+
+// Tighter limit on endpoints that hit Google APIs or expensive external calls
+const externalApiLimit = rateLimit({ windowMs: 60_000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.use('/api/geocode', externalApiLimit);
+app.use('/api/workplaces', externalApiLimit);
+app.use('/api/places', externalApiLimit);
+app.use('/api/news', externalApiLimit);
 
 // Mount route modules
 healthRoutes(app, { pool });

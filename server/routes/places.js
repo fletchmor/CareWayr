@@ -27,7 +27,7 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
       const data = await response.json();
 
       if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-        return res.status(500).json({ error: `Google API error: ${data.status}` });
+        return res.status(502).json({ error: 'Place lookup failed' });
       }
 
       const result = {
@@ -42,7 +42,7 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
       );
     } catch (err) {
       console.error('Error finding place:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 
@@ -77,7 +77,7 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
       );
     } catch (err) {
       console.error('Error getting place details:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

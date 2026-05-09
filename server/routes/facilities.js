@@ -171,7 +171,7 @@ export default function facilityRoutes(app) {
       res.json(reports);
     } catch (err) {
       console.error('Error fetching facility reports:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

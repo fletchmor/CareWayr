@@ -142,7 +142,7 @@ export default function geocodeRoutes(app, { googleApiKey }) {
       res.json(cacheResult);
     } catch (err) {
       console.error('Geocode error:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

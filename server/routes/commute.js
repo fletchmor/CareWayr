@@ -22,6 +22,8 @@ function decodePolyline(encoded) {
   return points;
 }
 
+const VALID_STATES = new Set(['CA', 'MN', 'WA']);
+
 export default function commuteRoutes(app, { pool }) {
   // GET /api/daycares/commute — must be registered before /api/daycares/:id
   app.get('/api/daycares/commute', async (req, res) => {
@@ -31,10 +33,29 @@ export default function commuteRoutes(app, { pool }) {
       return res.status(400).json({ error: 'lat1, lng1, lat2, lng2 are required' });
     }
 
+    // C2: Parse and validate all coordinates before any use (prevents WKT injection in fallback path)
+    const pLat1 = parseFloat(lat1), pLng1 = parseFloat(lng1);
+    const pLat2 = parseFloat(lat2), pLng2 = parseFloat(lng2);
+    if ([pLat1, pLng1, pLat2, pLng2].some(v => !isFinite(v))) {
+      return res.status(400).json({ error: 'Invalid coordinates' });
+    }
+    if (pLat1 < -90 || pLat1 > 90 || pLat2 < -90 || pLat2 > 90) {
+      return res.status(400).json({ error: 'Latitude out of range' });
+    }
+    if (pLng1 < -180 || pLng1 > 180 || pLng2 < -180 || pLng2 > 180) {
+      return res.status(400).json({ error: 'Longitude out of range' });
+    }
+
+    // C1: Allowlist state before any SQL use
+    const stateCode = (state || 'CA').toUpperCase();
+    if (!VALID_STATES.has(stateCode)) {
+      return res.status(400).json({ error: 'Invalid state' });
+    }
+
     // --- Step 1: fetch driving route from OSRM, fall back to straight line ---
     let routeGeometry = null;
     try {
-      const osrmCoords = `${lng1},${lat1};${lng2},${lat2}`;
+      const osrmCoords = `${pLng1},${pLat1};${pLng2},${pLat2}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
       const osrmRes = await fetch(
@@ -51,21 +72,18 @@ export default function commuteRoutes(app, { pool }) {
     }
 
     // --- Step 2: build WKT from route or straight line ---
+    // Safe to inline: OSRM coords are decoded floats; fallback coords are validated floats above.
     let wkt;
     if (routeGeometry) {
       const routePoints = decodePolyline(routeGeometry);
       wkt = `LINESTRING(${routePoints.map(([lat, lng]) => `${lng} ${lat}`).join(',')})`;
     } else {
-      wkt = `LINESTRING(${lng1} ${lat1},${lng2} ${lat2})`;
+      wkt = `LINESTRING(${pLng1} ${pLat1},${pLng2} ${pLat2})`;
     }
 
     // --- Step 3: query PostGIS ---
-    // stateCode and WKT are both inlined (not parameterized).
-    // stateCode is always 'CA', 'MN', or 'WA' (validated by geocode endpoint).
-    // Route coords are parsed floats from OSRM — injection is not possible.
     try {
-      const stateCode = state.toUpperCase();
-      const bufferMeters = parseFloat(buffer) * 1609.34;
+      const bufferMeters = Math.min(parseFloat(buffer) * 1609.34, 1609.34); // cap buffer at 1 mile
 
       const query = `
         SELECT * FROM (
@@ -91,7 +109,7 @@ export default function commuteRoutes(app, { pool }) {
             ) / 1609.34 AS distance
           FROM app.care_centers
           WHERE geom IS NOT NULL
-            AND state_code = '${stateCode}'
+            AND state_code = $4
             AND (
               (state_code IN ('CA', 'MN') AND facility_status = 'LICENSED') OR
               (state_code = 'WA' AND facility_status = 'Active')
@@ -113,9 +131,10 @@ export default function commuteRoutes(app, { pool }) {
       `;
 
       const result = await pool.query(query, [
-        parseFloat(lat1),
-        parseFloat(lng1),
+        pLat1,
+        pLng1,
         bufferMeters,
+        stateCode,
       ]);
 
       const daycares = result.rows.map(row => ({
@@ -132,13 +151,13 @@ export default function commuteRoutes(app, { pool }) {
         distance: Math.round(row.distance * 100) / 100,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
-        stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
+        stateCode: stateCode === 'MN' ? 'MN' : stateCode === 'WA' ? 'WA' : 'CA',
       }));
 
       res.json({ daycares, routePolyline: routeGeometry });
     } catch (err) {
       console.error('Commute DB error:', err);
-      res.status(500).json({ error: `Database query failed: ${err.message}` });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

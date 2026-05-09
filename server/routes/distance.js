@@ -74,7 +74,7 @@ export default function distanceRoutes(app) {
       res.json(result);
     } catch (err) {
       console.error('Distance error:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

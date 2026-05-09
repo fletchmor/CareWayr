@@ -231,7 +231,7 @@ export default function newsRoutes(app, { NEWSAPI_KEY } = {}) {
         });
       }
 
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 }

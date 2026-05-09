@@ -11,16 +11,19 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         return res.status(400).json({ error: 'lat and lng are required' });
       }
 
+      const safeRadius = Math.min(Math.abs(parseFloat(radius) || 10), 50);
+      const safeLimit = Math.min(Math.abs(parseInt(limit) || 5000), 5000);
+
       // Round to 3 decimal places (~100m) for cache key so nearby searches share results
       const rLat = parseFloat(parseFloat(lat).toFixed(3));
       const rLng = parseFloat(parseFloat(lng).toFixed(3));
-      const cacheKey = `daycares:v2:${rLat}:${rLng}:${radius}:${state.toUpperCase()}`;
+      const cacheKey = `daycares:v2:${rLat}:${rLng}:${safeRadius}:${state.toUpperCase()}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
         return res.json(cached);
       }
 
-      const radiusMeters = parseFloat(radius) * 1609.34;
+      const radiusMeters = safeRadius * 1609.34;
 
       const query = `
         SELECT * FROM (
@@ -71,7 +74,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         parseFloat(lat),
         parseFloat(lng),
         radiusMeters,
-        parseInt(limit),
+        safeLimit,
         state.toUpperCase(),
       ]);
 
@@ -101,7 +104,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       res.json(daycares);
     } catch (err) {
       console.error('Error fetching daycares:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 
@@ -162,7 +165,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       });
     } catch (err) {
       console.error('Error fetching daycare:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 
@@ -241,7 +244,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       res.json({ hours: hours || row.facility_hours || null, phone: phone || row.facility_telephone || null });
     } catch (err) {
       console.error('Error fetching hours:', err);
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Internal server error' });
     }
   });
 
