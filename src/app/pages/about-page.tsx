@@ -24,7 +24,7 @@ const TEAM_MEMBERS: TeamMember[] = [
   {
     name: "Sadhana Akella-Mishra",
     role: "Founder/Co-Creator",
-    bio: "Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security. She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor.",
+    bio: "Financial services executive with over 20 years of experience in a variety of C-Suite roles, managing institutional and regulatory risk across areas including Legal, Audit, Compliance, Information and IT Security. She brings years of experience working with a multitude of startup organizations as an early-stage employee and advisor. I come from financial services compliance — I think about childcare data the way a regulator thinks about risk: source, verification, exposure. The problem hasn't changed in a decade, but the technology to solve it now exists.",
     image: "/sadh-photo.jpg",
   },
   {
