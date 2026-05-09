@@ -122,11 +122,14 @@ export default function App() {
   // Sync currentView with browser history so back/forward work
   const isInitialMount = useRef(true);
   const isPoppingRef = useRef(false);
+  const restoredScrollY = useRef<number | null>(null);
   useEffect(() => {
     if (isInitialMount.current) {
       window.history.replaceState({ view: currentView }, '');
       isInitialMount.current = false;
     } else if (!isPoppingRef.current) {
+      // Save current scroll position into the outgoing history entry before pushing
+      window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
       window.history.pushState({ view: currentView }, '');
     }
     isPoppingRef.current = false;
@@ -135,12 +138,23 @@ export default function App() {
     const handlePopState = (event: PopStateEvent) => {
       if (event.state?.view) {
         isPoppingRef.current = true;
+        if (typeof event.state.scrollY === 'number') {
+          restoredScrollY.current = event.state.scrollY;
+        }
         setCurrentView(event.state.view as AppView);
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+  // Restore scroll position after view change from a popstate
+  useEffect(() => {
+    if (restoredScrollY.current !== null) {
+      const y = restoredScrollY.current;
+      restoredScrollY.current = null;
+      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+    }
+  }, [currentView]);
 
   // Debounce maxDistance so rapid slider movement doesn't flood the server
   const [debouncedMaxDistance, setDebouncedMaxDistance] = useState(filters.maxDistance);

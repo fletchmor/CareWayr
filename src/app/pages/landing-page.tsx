@@ -568,7 +568,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             transition={{ duration: 0.5 }}
             className="relative flex items-center justify-center mb-12"
           >
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 text-center">Our Story</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 text-center">Why CareWayr?</h2>
             <button
               type="button"
               onClick={onAbout}
@@ -584,22 +584,15 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             transition={{ duration: 0.5, delay: 0.1 }}
             className="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-gray-100"
           >
-            <div className="prose prose-lg max-w-none text-gray-600">
-              <p className="mb-6 leading-relaxed text-center">
-                CareWayr started when our founder, Sadhana Akella Mishra, was going through the same
-                process every parent faces — the searching, the scattered resources, the site visits,
-                the waitlists. Her employer offered generous maternity leave and a childcare subsidy —
-                support that only 13% of US workers have access to — and the process was still
-                overwhelming. At the same time, headlines were exposing childcare centers with long
-                lists of state violations still operating, with no easy way for parents to know.
-                Finding care is hard enough. Knowing whether that care is safe shouldn't be a
-                separate battle.
+            <div className="prose prose-lg max-w-none text-gray-600 space-y-6">
+              <p className="leading-relaxed">
+                When my mother worked the graveyard shift, my dad was home with us at night, so childcare was covered — but not every family has that. When my daughter was born, I had four months of maternity leave, a childcare subsidy, and a center one block from my office — very few people have that. But, even with these advantages, finding the right care took weeks of research. When I moved, I lost those benefits and started the whole process over — different state, same overwhelming experience.
               </p>
-              <p className="text-gray-900 font-medium text-xl leading-relaxed text-center">
-                We built CareWayr to bring it all together. One platform with objective inspection
-                records, verified center data, and location-based search — so that every family can
-                find childcare that's not just available, but trustworthy. No paid listings. No
-                guesswork. Just the information every parent deserves.
+              <p className="leading-relaxed">
+                Over the years, I kept reading stories about parents facing the same or worse struggles, resulting in children suffering for lack of choice and parents being penalized for impossible choices. Each article sent me deeper into the data: inspection records, enforcement actions, complaint histories. The information existed, but it was buried across dozens of state databases with inconsistent formats and no way to cross-reference.
+              </p>
+              <p className="leading-relaxed font-medium text-gray-800">
+                CareWayr was designed to make the search easier so that you are more informed.
               </p>
             </div>
           </motion.div>
