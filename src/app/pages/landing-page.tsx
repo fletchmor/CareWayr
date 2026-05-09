@@ -663,7 +663,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             <div className="max-w-2xl mx-auto bg-gray-50 rounded-xl px-5 py-4 text-xs text-gray-500 text-left">
               <p className="font-semibold text-gray-700 mb-1">Your Privacy Matters</p>
               <p>
-                CareWayr collects your name and email to create your account. We use your search location to find
+                We use your search location to find
                 childcare near you — we don't store your location history. We never sell your data or share it with
                 childcare centers or advertisers. You can request to view, update, or delete your data anytime at{" "}
                 <a href="mailto:privacy@carewayr.com" className="text-teal-600 hover:underline">privacy@carewayr.com</a>.
