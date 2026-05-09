@@ -92,6 +92,10 @@ export default function App() {
   const [showOnSiteDaycarePins, setShowOnSiteDaycarePins] = useState(false);
   const [selectedEmployerName, setSelectedEmployerName] = useState<string | null>(null);
   const [employerBenefitsPreviousView, setEmployerBenefitsPreviousView] = useState<AppView>("landing");
+  const [ebLocationInput, setEbLocationInput] = useState("");
+  const [ebLocation, setEbLocation] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  const [ebLocationLoading, setEbLocationLoading] = useState(false);
+  const [ebLocationError, setEbLocationError] = useState<string | null>(null);
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -164,6 +168,15 @@ export default function App() {
       restoredScrollY.current = null;
       const id = setTimeout(() => window.scrollTo({ top: y, behavior: 'instant' }), 50);
       return () => clearTimeout(id);
+    }
+  }, [currentView]);
+
+  // Reset employer benefits location search when leaving that page
+  useEffect(() => {
+    if (currentView !== "employer-benefits") {
+      setEbLocationInput("");
+      setEbLocation(null);
+      setEbLocationError(null);
     }
   }, [currentView]);
 
@@ -387,6 +400,28 @@ export default function App() {
 
   // Show employer benefits page
   if (currentView === "employer-benefits") {
+    const ebLat = ebLocation?.lat ?? userLocation.lat;
+    const ebLng = ebLocation?.lng ?? userLocation.lng;
+    const ebLabel = ebLocation?.label ?? locationLabel;
+
+    const geocodeEbLocation = async () => {
+      if (!ebLocationInput.trim()) return;
+      setEbLocationLoading(true);
+      setEbLocationError(null);
+      try {
+        const res = await fetch(`${API_URL}/api/geocode?address=${encodeURIComponent(ebLocationInput)}`);
+        if (!res.ok) throw new Error("Location not found");
+        const data = await res.json();
+        if (!data.lat || !data.lng) throw new Error("Location not found");
+        setEbLocation({ lat: data.lat, lng: data.lng, label: data.label ?? ebLocationInput });
+        setEbLocationError(null);
+      } catch {
+        setEbLocationError("Couldn't find that location. Try a city, zip code, or address in CA or MN.");
+      } finally {
+        setEbLocationLoading(false);
+      }
+    };
+
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
         {/* Header */}
@@ -422,17 +457,54 @@ export default function App() {
         </div>
 
         {/* Content */}
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="mb-6 flex items-center gap-2 text-sm text-gray-600">
-            <MapPin className="size-4" />
-            <span>Showing employers within 50 miles of {locationLabel}</span>
+        <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+
+          {/* Disclaimer */}
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
+            <MapPin className="size-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-amber-800 text-sm">Results are location-specific</p>
+              <p className="text-amber-700 text-sm mt-0.5">
+                This database only shows employers within <strong>50 miles</strong> of your selected location. Companies outside that radius won't appear — use the location search below to check a different area.
+              </p>
+            </div>
           </div>
+
+          {/* Location search */}
+          <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+            <p className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              <MapPin className="size-4 text-teal-600" />
+              Currently showing results near <span className="text-teal-700 font-semibold">{ebLabel}</span>
+            </p>
+            <form
+              onSubmit={(e) => { e.preventDefault(); geocodeEbLocation(); }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                placeholder="Search a different location (city, zip, or address)..."
+                value={ebLocationInput}
+                onChange={(e) => setEbLocationInput(e.target.value)}
+                className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+              />
+              <button
+                type="submit"
+                disabled={ebLocationLoading || !ebLocationInput.trim()}
+                className="px-4 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {ebLocationLoading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+                Search
+              </button>
+            </form>
+            {ebLocationError && <p className="text-sm text-red-600">{ebLocationError}</p>}
+          </div>
+
           <EmployerBenefits
-              lat={userLocation.lat}
-              lng={userLocation.lng}
-              radius={50}
-              initialSearch={selectedEmployerName ?? undefined}
-            />
+            lat={ebLat}
+            lng={ebLng}
+            radius={50}
+            initialSearch={selectedEmployerName ?? undefined}
+          />
         </div>
       </div>
     );
