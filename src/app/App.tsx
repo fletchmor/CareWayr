@@ -102,6 +102,8 @@ export default function App() {
   const ebContainerRef = useRef<HTMLDivElement>(null);
   const ebAbortRef = useRef<AbortController | null>(null);
   const [inspectionDisclaimerDismissed, setInspectionDisclaimerDismissed] = useState(false);
+  const [mobileView, setMobileView] = useState<"list" | "map">("list");
+  const mobileReturnTab = useRef<"list" | "map">("list");
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -667,6 +669,40 @@ export default function App() {
         </div>
       </header>
 
+      {/* Mobile Tab Bar */}
+      <div className="md:hidden flex shrink-0 border-b border-gray-200 bg-white">
+        <button
+          onClick={() => {
+            setMobileView("list");
+            setSelectedDaycare(null);
+            setPinnedDaycare(null);
+          }}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-colors ${
+            mobileView === "list"
+              ? "bg-teal-600 text-white"
+              : "text-gray-500 hover:bg-gray-50"
+          }`}
+        >
+          <Search className="size-4" />
+          List
+        </button>
+        <button
+          onClick={() => {
+            setMobileView("map");
+            setSelectedDaycare(null);
+            setPinnedDaycare(null);
+          }}
+          className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-colors ${
+            mobileView === "map"
+              ? "bg-teal-600 text-white"
+              : "text-gray-500 hover:bg-gray-50"
+          }`}
+        >
+          <MapPin className="size-4" />
+          Map
+        </button>
+      </div>
+
       {/* Main Content - 50/50 Split Screen */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* Filters Modal - Slides in from left */}
@@ -770,7 +806,7 @@ export default function App() {
         )}
 
         {/* Left Half - Results */}
-        <div className="w-full md:w-1/2 flex flex-col border-r border-gray-200 bg-white">
+        <div className={`${mobileView === "map" ? "hidden md:flex" : "flex"} w-full md:w-1/2 flex-col border-r border-gray-200 bg-white`}>
           {/* Search Bar & Filter Button */}
           <div className="p-4 border-b border-gray-100 shrink-0">
             <div className="flex gap-2">
@@ -896,6 +932,7 @@ export default function App() {
                     isCompared={comparedDaycares.some((d) => d.id === daycare.id)}
                     canCompare={comparedDaycares.length < 3 || comparedDaycares.some((d) => d.id === daycare.id)}
                     onClick={() => {
+                      mobileReturnTab.current = "list";
                       setPinnedDaycare(daycare);
                       setSelectedDaycare(daycare);
                     }}
@@ -915,6 +952,91 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* Mobile Map Panel */}
+        {mobileView === "map" && (
+          <div className="md:hidden flex-1 relative">
+            <DaycareMap
+              daycares={showDaycarePins ? mapDaycares : []}
+              workplaces={showWorkplacePins ? workplaces : []}
+              employerCompanies={employerCompaniesToShow}
+              userLocation={userLocation}
+              userLocations={userLocations}
+              selectedDaycare={selectedDaycare}
+              pinnedDaycare={pinnedDaycare}
+              routePolyline={routePolyline}
+              commutePolyline={commutePolyline}
+              isCommuteMode={isCommuteMode}
+              onDaycareClick={(daycare) => {
+                mobileReturnTab.current = "map";
+                setPinnedDaycare(daycare);
+              }}
+              onMapClick={() => {
+                setPinnedDaycare(null);
+                setSelectedDaycare(null);
+              }}
+              onEmployerBenefitsClick={(company) => {
+                setSelectedEmployerName(company.name);
+                setEmployerBenefitsPreviousView("search");
+                setCurrentView("employer-benefits");
+              }}
+              radiusMiles={filters.maxDistance}
+            />
+            {/* Map Pin Toggle Controls */}
+            <div className="absolute top-0 inset-x-0 bg-white border-b border-gray-200 shadow-sm px-3 py-2 z-[1000] flex gap-2">
+              <MapToggleButton active={showDaycarePins} activeClass="bg-purple-100 text-purple-700" icon={<img src="/updated-baby.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Childcare Centers" title="Toggle daycare pins" onClick={() => setShowDaycarePins(!showDaycarePins)} />
+              <MapToggleButton active={showWorkplacePins} activeClass="bg-gray-200 text-gray-600" icon={<img src="/businesses.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Workplaces" title="Toggle workplace pins" onClick={() => setShowWorkplacePins(!showWorkplacePins)} />
+              <MapToggleButton active={showEmployerBenefitsPins} activeClass="bg-teal-100 text-teal-700" icon={<img src="/businesses-benefits.png" alt="" aria-hidden="true" className="size-4 object-contain mix-blend-multiply" />} label="Employer Benefits" title="Toggle employer childcare benefits" onClick={() => setShowEmployerBenefitsPins(!showEmployerBenefitsPins)} />
+              <MapToggleButton active={showOnSiteDaycarePins} activeClass="bg-amber-100 text-amber-700" icon={<Star className="size-4 text-amber-500" aria-hidden="true" />} label="On-Site Daycare" title="Toggle on-site daycare employers" onClick={() => setShowOnSiteDaycarePins(!showOnSiteDaycarePins)} />
+            </div>
+            {/* Pinned daycare info box */}
+            {pinnedDaycare && (
+              <div className="absolute bottom-4 left-4 right-4 bg-white rounded-xl shadow-lg p-4 z-[1000]">
+                <div className="flex items-start gap-3">
+                  <div className="bg-teal-100 p-2 rounded-lg shrink-0">
+                    <MapPin className="size-5 text-teal-600" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-gray-900 truncate">{pinnedDaycare.name}</h3>
+                    <p className="text-sm text-gray-500 truncate">{pinnedDaycare.address}</p>
+                    <p className="text-sm text-teal-600 font-medium mt-1">{pinnedDaycare.distance} mi away</p>
+                  </div>
+                </div>
+                {pinnedTravelLoading && (
+                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-400">
+                    <Loader2 className="size-3 animate-spin" />
+                    <span>Calculating travel time...</span>
+                  </div>
+                )}
+                {!pinnedTravelLoading && pinnedTravel && (
+                  <div className="flex gap-4 mt-2 pt-2 border-t border-gray-100">
+                    {pinnedTravel.driving && (
+                      <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                        <Car className="size-4 text-teal-600" />
+                        <span className="font-medium">{pinnedTravel.driving}</span>
+                      </div>
+                    )}
+                    {pinnedTravel.walking && (
+                      <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                        <Footprints className="size-4 text-teal-600" />
+                        <span className="font-medium">{pinnedTravel.walking}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <button
+                  onClick={() => {
+                    mobileReturnTab.current = "map";
+                    setSelectedDaycare(pinnedDaycare);
+                  }}
+                  className="w-full mt-3 bg-teal-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-teal-700 transition-colors text-sm"
+                >
+                  View Details
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Right Half - Map or Detail View */}
         <div className="hidden md:flex w-1/2 flex-col">
@@ -1017,6 +1139,7 @@ export default function App() {
             userLocation={userLocation}
             onClose={() => {
               setSelectedDaycare(null);
+              setMobileView(mobileReturnTab.current);
             }}
             onConcierge={() => { setConciergePreviousView("search"); setCurrentView("concierge"); }}
           />

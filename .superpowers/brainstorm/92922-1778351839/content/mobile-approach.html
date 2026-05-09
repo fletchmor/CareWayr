@@ -1,0 +1,102 @@
+<h2>Mobile Map Layout — Which approach?</h2>
+<p class="subtitle">On mobile, the map is currently hidden entirely. Pick a pattern for exposing it.</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f8fafc;padding:16px;display:flex;gap:12px;align-items:flex-start;">
+      <!-- Phone mockup A: tab toggle -->
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr &nbsp;&nbsp; Edit Preferences</div>
+        <div style="display:flex;border-bottom:1.5px solid #e2e8f0;">
+          <div style="flex:1;padding:8px;text-align:center;background:#0d9488;color:white;font-weight:700;font-size:10px;">≡ List</div>
+          <div style="flex:1;padding:8px;text-align:center;color:#64748b;font-size:10px;">🗺 Map</div>
+        </div>
+        <div style="padding:8px;space-y:4px;">
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;margin-bottom:6px;font-size:9px;color:#334155;">Sunshine Daycare · 0.3 mi</div>
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;margin-bottom:6px;font-size:9px;color:#334155;">Little Stars · 0.6 mi</div>
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;font-size:9px;color:#334155;">Happy Kids · 0.8 mi</div>
+        </div>
+      </div>
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr &nbsp;&nbsp; Edit Preferences</div>
+        <div style="display:flex;border-bottom:1.5px solid #e2e8f0;">
+          <div style="flex:1;padding:8px;text-align:center;color:#64748b;font-size:10px;">≡ List</div>
+          <div style="flex:1;padding:8px;text-align:center;background:#0d9488;color:white;font-weight:700;font-size:10px;">🗺 Map</div>
+        </div>
+        <div style="background:#b7e4c7;height:120px;display:flex;align-items:center;justify-content:center;color:#1a7a4a;font-size:10px;font-weight:600;">Map fills this area</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Tab Toggle (List / Map)</h3>
+      <p>Two tabs in the header switch between the full-screen list and the full-screen map. Tapping a pin on the map slides up a card for that daycare. Simple, familiar pattern (Zillow, Airbnb).</p>
+      <div class="pros-cons" style="font-size:12px;margin-top:8px;">
+        <div class="pros"><h4>Pros</h4><ul><li>Very low implementation effort</li><li>Users always know where they are</li><li>Map gets full screen</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Can't see list + map at once</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f8fafc;padding:16px;display:flex;gap:12px;align-items:flex-start;">
+      <!-- Phone mockup B: bottom sheet -->
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;position:relative;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr</div>
+        <div style="background:#b7e4c7;height:90px;display:flex;align-items:center;justify-content:center;color:#1a7a4a;font-size:10px;font-weight:600;">Full-screen map</div>
+        <div style="background:white;border-radius:12px 12px 0 0;padding:8px;border-top:2px solid #e2e8f0;">
+          <div style="width:30px;height:3px;background:#cbd5e1;border-radius:2px;margin:0 auto 8px;"></div>
+          <div style="font-size:9px;color:#64748b;margin-bottom:6px;">24 daycares nearby</div>
+          <div style="background:#f1f5f9;border-radius:6px;padding:6px;margin-bottom:4px;font-size:9px;color:#334155;">Sunshine Daycare · 0.3 mi</div>
+          <div style="background:#f1f5f9;border-radius:6px;padding:6px;font-size:9px;color:#334155;">Little Stars · 0.6 mi</div>
+        </div>
+      </div>
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr</div>
+        <div style="background:#b7e4c7;height:50px;display:flex;align-items:center;justify-content:center;color:#1a7a4a;font-size:10px;">Map (pulled back)</div>
+        <div style="background:white;border-radius:12px 12px 0 0;padding:8px;border-top:2px solid #e2e8f0;">
+          <div style="width:30px;height:3px;background:#cbd5e1;border-radius:2px;margin:0 auto 8px;"></div>
+          <div style="background:#f1f5f9;border-radius:6px;padding:6px;margin-bottom:4px;font-size:9px;color:#334155;">Sunshine Daycare · 0.3 mi</div>
+          <div style="background:#f1f5f9;border-radius:6px;padding:6px;margin-bottom:4px;font-size:9px;color:#334155;">Little Stars · 0.6 mi</div>
+          <div style="background:#f1f5f9;border-radius:6px;padding:6px;font-size:9px;color:#334155;">Happy Kids · 0.8 mi</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Bottom Sheet (Map-first)</h3>
+      <p>Map fills the screen. The results list lives in a sheet that users can drag up (peek → half → full). Best of both worlds — you can see the map and scroll results simultaneously.</p>
+      <div class="pros-cons" style="font-size:12px;margin-top:8px;">
+        <div class="pros"><h4>Pros</h4><ul><li>Most native, premium feel</li><li>Map always visible</li><li>Drag gesture is intuitive</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Significant build effort</li><li>Drag logic is tricky on mobile web</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f8fafc;padding:16px;display:flex;gap:12px;align-items:flex-start;">
+      <!-- Phone mockup C: floating button -->
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;position:relative;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr</div>
+        <div style="padding:8px;">
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;margin-bottom:6px;font-size:9px;color:#334155;">Sunshine Daycare · 0.3 mi</div>
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;margin-bottom:6px;font-size:9px;color:#334155;">Little Stars · 0.6 mi</div>
+          <div style="background:#f1f5f9;border-radius:8px;padding:8px;font-size:9px;color:#334155;">Happy Kids · 0.8 mi</div>
+        </div>
+        <div style="position:absolute;bottom:10px;right:10px;background:#0d9488;color:white;border-radius:20px;padding:6px 10px;font-size:9px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.2);">🗺 Map</div>
+      </div>
+      <div style="flex:1;background:white;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;font-size:11px;position:relative;">
+        <div style="background:#0d9488;color:white;padding:8px 10px;font-weight:600;font-size:10px;">CareWayr &nbsp; ✕</div>
+        <div style="background:#b7e4c7;height:145px;display:flex;align-items:center;justify-content:center;color:#1a7a4a;font-size:10px;font-weight:600;">Full-screen map</div>
+        <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:white;color:#0d9488;border:1.5px solid #0d9488;border-radius:20px;padding:5px 12px;font-size:9px;font-weight:700;">≡ Show List</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Floating "Map" Button</h3>
+      <p>List is default. A floating teal button opens a full-screen map modal. A "Show List" button returns to results. Simplest to build, easy to discover.</p>
+      <div class="pros-cons" style="font-size:12px;margin-top:8px;">
+        <div class="pros"><h4>Pros</h4><ul><li>Minimal code change</li><li>List stays the primary view</li><li>Familiar pattern</li></ul></div>
+        <div class="cons"><h4>Cons</h4><ul><li>Button may overlap cards</li><li>Map feels secondary</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+</div>
