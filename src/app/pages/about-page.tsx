@@ -36,7 +36,7 @@ const TEAM_MEMBERS: TeamMember[] = [
   {
     name: "Fletcher Morris",
     role: "Self-taught full-stack developer",
-    bio: "Focused on building efficient, scalable applications.",
+    bio: "Fletcher is a software engineer with experience across both front-end and back-end development, focused on building scalable, reliable systems. He applies strong system design principles to create software that is efficient, maintainable, and built to last.",
     image: "/fletcher-photo.PNG",
   },
   {
