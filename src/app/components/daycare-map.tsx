@@ -52,6 +52,7 @@ interface DaycareMapProps {
   isCommuteMode?: boolean;
   onDaycareClick: (daycare: Daycare) => void;
   onMapClick?: () => void;
+  disablePopups?: boolean;
   radiusMiles: number;
   onEmployerBenefitsClick?: (company: EmployerCompany) => void;
 }
@@ -209,7 +210,11 @@ function MapClickHandler({
 }) {
   const map = useMap();
   useMapEvents({
-    click: () => {
+    click: (e) => {
+      // On touch devices Leaflet propagates marker clicks to the map — ignore them
+      const target = e.originalEvent?.target as HTMLElement | null;
+      if (target?.closest('.leaflet-marker-icon, .leaflet-marker-shadow')) return;
+
       if (!pinnedDaycare && zoomedInRef.current) {
         zoomedInRef.current = false;
         if (commutePolyline) {
@@ -267,31 +272,34 @@ interface DaycareMarkerProps {
   daycare: Daycare;
   isPinned: boolean;
   onDaycareClick: (daycare: Daycare) => void;
+  showPopup?: boolean;
 }
 
-function DaycareMarker({ daycare, isPinned, onDaycareClick }: DaycareMarkerProps) {
+function DaycareMarker({ daycare, isPinned, onDaycareClick, showPopup = true }: DaycareMarkerProps) {
   return (
     <Marker
       position={[daycare.lat, daycare.lng]}
       icon={isPinned ? selectedIcon : defaultIcon}
       eventHandlers={{ click: () => onDaycareClick(daycare) }}
     >
-      <Popup>
-        <div className="min-w-[200px]">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded">
-              Daycare
-            </span>
+      {showPopup && (
+        <Popup>
+          <div className="min-w-[200px]">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded">
+                Daycare
+              </span>
+            </div>
+            <h3 className="font-semibold text-gray-900">{daycare.name}</h3>
+            <p className="text-sm text-gray-600 mt-1">{daycare.address}</p>
+            <div className="flex items-center gap-2 mt-2 text-sm">
+              <span className="text-teal-600 font-medium">{daycare.distance} mi</span>
+              <span className="text-gray-400">|</span>
+              <span className="text-gray-600">Capacity: {daycare.capacity || "Unavailable"}</span>
+            </div>
           </div>
-          <h3 className="font-semibold text-gray-900">{daycare.name}</h3>
-          <p className="text-sm text-gray-600 mt-1">{daycare.address}</p>
-          <div className="flex items-center gap-2 mt-2 text-sm">
-            <span className="text-teal-600 font-medium">{daycare.distance} mi</span>
-            <span className="text-gray-400">|</span>
-            <span className="text-gray-600">Capacity: {daycare.capacity || "Unavailable"}</span>
-          </div>
-        </div>
-      </Popup>
+        </Popup>
+      )}
     </Marker>
   );
 }
@@ -407,6 +415,7 @@ export function DaycareMap({
   onMapClick,
   radiusMiles,
   onEmployerBenefitsClick,
+  disablePopups = false,
 }: DaycareMapProps) {
   const radiusMeters = radiusMiles * MILES_TO_METERS;
   const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
@@ -503,6 +512,7 @@ export function DaycareMap({
           daycare={daycare}
           isPinned={pinnedDaycare?.id === daycare.id}
           onDaycareClick={onDaycareClick}
+          showPopup={!disablePopups}
         />
       ))}
     </MapContainer>

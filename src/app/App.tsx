@@ -981,6 +981,7 @@ export default function App() {
                 setCurrentView("employer-benefits");
               }}
               radiusMiles={filters.maxDistance}
+              disablePopups={true}
             />
             {/* Map Pin Toggle Controls */}
             <div className="absolute top-0 inset-x-0 bg-white border-b border-gray-200 shadow-sm px-3 py-2 z-[1000] flex gap-2">
