@@ -22,10 +22,11 @@ async function googleGeocode(params, apiKey) {
 export default function geocodeRoutes(app, { googleApiKey }) {
   app.get('/api/geocode/suggest', async (req, res) => {
     try {
-      const { q } = req.query;
-      if (!q || q.trim().length < 2) return res.json([]);
+      const { q: rawQ } = req.query;
+      if (!rawQ || rawQ.trim().length < 2) return res.json([]);
 
-      const cacheKey = `suggest-${q.toLowerCase().trim()}`;
+      const q = rawQ.trim().replace(/,\s*/g, ', ');
+      const cacheKey = `suggest-${q.toLowerCase()}`;
       const cached = await redis.get(cacheKey);
       if (cached) return res.json(cached);
 
@@ -71,10 +72,12 @@ export default function geocodeRoutes(app, { googleApiKey }) {
 
   app.get('/api/geocode', async (req, res) => {
     try {
-      const { address } = req.query;
-      if (!address) return res.status(400).json({ error: 'address is required' });
+      const { address: rawAddress } = req.query;
+      if (!rawAddress) return res.status(400).json({ error: 'address is required' });
 
-      const cacheKey = address.toLowerCase().trim();
+      // Normalize "city,state" → "city, state" so Google parses it correctly
+      const address = rawAddress.trim().replace(/,\s*/g, ', ');
+      const cacheKey = address.toLowerCase();
       const cached = await redis.get(cacheKey);
       if (cached) return res.json(cached);
 
@@ -105,16 +108,17 @@ export default function geocodeRoutes(app, { googleApiKey }) {
         let result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
 
         if (!result) {
-          const hasState = /\b(california|minnesota)\b/i.test(expanded);
+          const hasState = /\b(california|minnesota|washington)\b/i.test(expanded);
           if (!hasState) {
+            // Retry without component restriction — Google can be strict about bare city names
             const [caResults, mnResults, waResults] = await Promise.all([
-              googleGeocode({ address: `${expanded}, California`, components: 'country:US' }, googleApiKey),
-              googleGeocode({ address: `${expanded}, Minnesota`, components: 'country:US' }, googleApiKey),
-              googleGeocode({ address: `${expanded}, Washington`, components: 'country:US' }, googleApiKey),
+              googleGeocode({ address: `${address.trim()}, California` }, googleApiKey),
+              googleGeocode({ address: `${address.trim()}, Minnesota` }, googleApiKey),
+              googleGeocode({ address: `${address.trim()}, Washington` }, googleApiKey),
             ]);
             const retryResults = [...caResults, ...mnResults, ...waResults];
             result = retryResults.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
-            if (!result && results.length === 0) results = retryResults;
+            if (retryResults.length > 0) results = retryResults;
           }
         }
 
