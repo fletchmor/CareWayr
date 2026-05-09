@@ -486,8 +486,8 @@ export default function App() {
         {/* Hero */}
         <div className="bg-gradient-to-r from-teal-500 to-teal-600 text-white py-12">
           <div className="max-w-4xl mx-auto px-4 text-center">
-            <div className="bg-white/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Building2 className="size-8" />
+            <div className="w-16 h-16 mx-auto mb-4">
+              <img src="/workplace-benefits.png" alt="" aria-hidden="true" className="w-full h-full object-contain" />
             </div>
             <h1 className="text-3xl font-bold mb-3">Employer Childcare Benefits</h1>
             <p className="text-lg text-white/90 max-w-2xl mx-auto">
