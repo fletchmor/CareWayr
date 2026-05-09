@@ -643,7 +643,10 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
         {!daycare.facilityNumber && daycare.stateCode === 'CA' && <CleanRecordBadge />}
 
         {/* News Monitoring */}
-        <NewsSearch initialQuery={daycare.name} compact autoSearch={false} />
+        <div className="flex items-center gap-3 px-1">
+          <span className="bg-orange-100 text-orange-700 text-xs font-semibold px-3 py-1 rounded-full shrink-0">Coming Soon</span>
+          <p className="text-sm text-gray-500">Negative news search is under development.</p>
+        </div>
       </div>
 
       {/* Footer Actions */}
