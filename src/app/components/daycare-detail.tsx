@@ -23,7 +23,6 @@ import {
   Clock,
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
-import { NewsSearch } from "./news-search";
 import { formatDate } from "../utils/facility";
 
 // =============================================================================

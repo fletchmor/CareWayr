@@ -104,23 +104,28 @@ export default function geocodeRoutes(app, { googleApiKey }) {
           .replace(/\bmn\b/gi, 'Minnesota')
           .replace(/\bwa\b/gi, 'Washington');
 
-        let results = await googleGeocode({ address: expanded, components: 'country:US' }, googleApiKey);
-        let result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
+        const isZipCode = /^\d{5}$/.test(expanded.trim());
+        const hasState = /\b(california|minnesota|washington)\b/i.test(expanded);
 
-        if (!result) {
-          const hasState = /\b(california|minnesota|washington)\b/i.test(expanded);
-          if (!hasState) {
-            // Retry without component restriction — Google can be strict about bare city names
-            const [caResults, mnResults, waResults] = await Promise.all([
-              googleGeocode({ address: `${address.trim()}, California` }, googleApiKey),
-              googleGeocode({ address: `${address.trim()}, Minnesota` }, googleApiKey),
-              googleGeocode({ address: `${address.trim()}, Washington` }, googleApiKey),
-            ]);
-            const retryResults = [...caResults, ...mnResults, ...waResults];
-            result = retryResults.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
-            if (retryResults.length > 0) results = retryResults;
+        let results;
+        if (isZipCode || !hasState) {
+          // For bare zip codes and bare city names, query each supported state explicitly.
+          // Google can't reliably resolve ambiguous inputs without geographic context.
+          const [caResults, mnResults, waResults] = await Promise.all([
+            googleGeocode({ address: `${address.trim()}, California` }, googleApiKey),
+            googleGeocode({ address: `${address.trim()}, Minnesota` }, googleApiKey),
+            googleGeocode({ address: `${address.trim()}, Washington` }, googleApiKey),
+          ]);
+          results = [...caResults, ...mnResults, ...waResults];
+          // Fall back to a direct query if state-scoped search returned nothing (e.g. full address already includes state)
+          if (results.length === 0) {
+            results = await googleGeocode({ address: expanded }, googleApiKey);
           }
+        } else {
+          results = await googleGeocode({ address: expanded }, googleApiKey);
         }
+
+        let result = results.find(r => SUPPORTED_STATES.includes(stateFromComponents(r.address_components)));
 
         if (!result) {
           return res.status(results.length === 0 ? 404 : 400).json({
