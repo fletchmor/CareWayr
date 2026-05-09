@@ -119,6 +119,14 @@ export default function App() {
     ?? [{ lat: LIVERMORE_DEFAULT.lat, lng: LIVERMORE_DEFAULT.lng, name: "Your Location" }];
   const locationsKey = userLocations.map((l) => `${l.lat},${l.lng}`).join("|");
 
+  // Always-current scroll position tracked synchronously via scroll listener
+  const currentScrollY = useRef(0);
+  useEffect(() => {
+    const onScroll = () => { currentScrollY.current = window.scrollY; };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Sync currentView with browser history so back/forward work
   const isInitialMount = useRef(true);
   const isPoppingRef = useRef(false);
@@ -127,32 +135,35 @@ export default function App() {
     if (isInitialMount.current) {
       window.history.replaceState({ view: currentView }, '');
       isInitialMount.current = false;
-    } else if (!isPoppingRef.current) {
-      // Save current scroll position into the outgoing history entry before pushing
-      window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
-      window.history.pushState({ view: currentView }, '');
+      return;
     }
-    isPoppingRef.current = false;
+    if (isPoppingRef.current) {
+      isPoppingRef.current = false;
+      return;
+    }
+    // Forward navigation: stamp the pre-render scroll (from ref) onto outgoing entry, push new entry, scroll to top
+    window.history.replaceState({ ...window.history.state, scrollY: currentScrollY.current }, '');
+    window.history.pushState({ view: currentView }, '');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [currentView]);
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       if (event.state?.view) {
         isPoppingRef.current = true;
-        if (typeof event.state.scrollY === 'number') {
-          restoredScrollY.current = event.state.scrollY;
-        }
+        restoredScrollY.current = typeof event.state.scrollY === 'number' ? event.state.scrollY : 0;
         setCurrentView(event.state.view as AppView);
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
-  // Restore scroll position after view change from a popstate
+  // Restore scroll after a popstate view change
   useEffect(() => {
     if (restoredScrollY.current !== null) {
       const y = restoredScrollY.current;
       restoredScrollY.current = null;
-      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+      const id = setTimeout(() => window.scrollTo({ top: y, behavior: 'instant' }), 50);
+      return () => clearTimeout(id);
     }
   }, [currentView]);
 
@@ -429,7 +440,7 @@ export default function App() {
 
   // Show about page
   if (currentView === "about") {
-    return <AboutPage onBack={() => setCurrentView("landing")} />;
+    return <AboutPage onBack={() => window.history.back()} />;
   }
 
   // Show concierge page
@@ -465,7 +476,7 @@ export default function App() {
           setFilters((prev) => ({ ...prev, facilityTypes: [...mapped] }));
           setCurrentView("search");
         }}
-        onBack={() => setCurrentView("landing")}
+        onBack={() => window.history.back()}
       />
     );
   }
