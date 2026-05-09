@@ -227,30 +227,6 @@ function FeatureCard({ feature, index }: FeatureCardProps) {
   );
 }
 
-interface HowItWorksCardProps {
-  item: HowItWorksStep;
-  index: number;
-}
-
-function HowItWorksCard({ item, index }: HowItWorksCardProps) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.5, delay: index * 0.15 }}
-      className="relative"
-    >
-      <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 text-center h-full">
-        <div className="bg-teal-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold mx-auto mb-6">
-          {item.step}
-        </div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-3">{item.title}</h3>
-        <p className="text-gray-600">{item.description}</p>
-      </div>
-    </motion.div>
-  );
-}
 
 interface FooterLink {
   label: string;
@@ -493,7 +469,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
             <Logo />
             <div className="hidden md:flex items-center gap-8">
               <NavLink href="#features">Features</NavLink>
-              <NavLink href="#how-it-works">How It Works</NavLink>
               <NavLink onClick={onEmployerBenefits}>
                 Employer Benefits
               </NavLink>
@@ -518,9 +493,17 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                 Find Your <span className="text-teal-600"> Way </span> to the Right Childcare
               </h1>
-              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+              <p className="text-xl text-gray-600 mb-6 leading-relaxed">
                 CareWayr, the decision engine to  find safe, reliable childcare using objective data.
               </p>
+              <div className="flex items-center gap-3 mb-6">
+                {HOW_IT_WORKS_STEPS.map((s) => (
+                  <div key={s.step} className="flex items-center gap-1.5 bg-white rounded-lg px-3 py-2 shadow-sm border border-gray-100 text-sm">
+                    <span className="bg-teal-600 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0">{s.step}</span>
+                    <span className="font-medium text-gray-700">{s.title}</span>
+                  </div>
+                ))}
+              </div>
               <div className="flex flex-col sm:flex-row gap-4">
                 <button
                   type="button"
@@ -570,35 +553,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <FeatureCard key={feature.title} feature={feature} index={index} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            {...ANIMATION_VARIANTS.fadeInUp}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              3 Simple Steps
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Lead to licensed childcare centers that meet your needs.
-            </p>
-          </motion.div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {HOW_IT_WORKS_STEPS.map((item, index) => (
-              <HowItWorksCard
-                key={item.step}
-                item={item}
-                index={index}
-              />
             ))}
           </div>
         </div>
