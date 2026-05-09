@@ -14,6 +14,7 @@ import {
   Heart,
   CheckCircle,
   XCircle,
+  Search,
 } from "lucide-react";
 
 // =============================================================================
@@ -58,6 +59,7 @@ interface EmployerBenefitsProps {
   lat: number;
   lng: number;
   radius?: number;
+  initialSearch?: string;
 }
 
 interface BenefitItemProps {
@@ -301,12 +303,21 @@ function FilterButton({ active, onClick, children }: FilterButtonProps) {
 // Main Component
 // =============================================================================
 
-export function EmployerBenefits({ lat, lng, radius = 50 }: EmployerBenefitsProps) {
+export function EmployerBenefits({ lat, lng, radius = 50, initialSearch }: EmployerBenefitsProps) {
   const [data, setData] = useState<CompanyBenefitsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCompany, setExpandedCompany] = useState<string | null>(null);
   const [filterOnSite, setFilterOnSite] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initialSearch ?? "");
+
+  useEffect(() => {
+    if (!initialSearch || !data) return;
+    const match = data.companies.find(
+      (c) => c.name.toLowerCase().includes(initialSearch.toLowerCase())
+    );
+    if (match) setExpandedCompany(match.name);
+  }, [initialSearch, data]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -332,9 +343,11 @@ export function EmployerBenefits({ lat, lng, radius = 50 }: EmployerBenefitsProp
     setExpandedCompany(expandedCompany === name ? null : name);
   };
 
-  const filteredCompanies = data?.companies.filter(
-    (c) => !filterOnSite || c.benefits.onSiteDaycare
-  );
+  const filteredCompanies = data?.companies.filter((c) => {
+    if (filterOnSite && !c.benefits.onSiteDaycare) return false;
+    if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
 
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message={error} />;
@@ -355,19 +368,33 @@ export function EmployerBenefits({ lat, lng, radius = 50 }: EmployerBenefitsProp
         ))}
       </div>
 
-      {/* Filter */}
-      <div className="flex items-center gap-4">
-        <FilterButton active={filterOnSite} onClick={() => setFilterOnSite(!filterOnSite)}>
-          <Baby className="size-4 inline mr-2" aria-hidden="true" />
-          On-Site Daycare Only
-        </FilterButton>
-        <span className="text-sm text-gray-500">
-          Showing {filteredCompanies?.length} of {data.companies.length} companies
-        </span>
+      {/* Search + Filter */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" aria-hidden="true" />
+          <label htmlFor="employer-search" className="sr-only">Search by employer name</label>
+          <input
+            id="employer-search"
+            type="text"
+            placeholder="Search by employer name..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          <FilterButton active={filterOnSite} onClick={() => setFilterOnSite(!filterOnSite)}>
+            <Baby className="size-4 inline mr-2" aria-hidden="true" />
+            On-Site Daycare Only
+          </FilterButton>
+          <span className="text-sm text-gray-500">
+            Showing {filteredCompanies?.length} of {data.companies.length} companies
+          </span>
+        </div>
       </div>
 
       {/* Company List */}
-      <div className="space-y-3">
+      <div className="space-y-3 min-h-[50vh]">
         {filteredCompanies?.map((company) => (
           <CompanyCard
             key={company.name}

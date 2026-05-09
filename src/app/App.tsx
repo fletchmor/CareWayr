@@ -90,6 +90,8 @@ export default function App() {
   const [showWorkplacePins, setShowWorkplacePins] = useState(false);
   const [showEmployerBenefitsPins, setShowEmployerBenefitsPins] = useState(false);
   const [showOnSiteDaycarePins, setShowOnSiteDaycarePins] = useState(false);
+  const [selectedEmployerName, setSelectedEmployerName] = useState<string | null>(null);
+  const [employerBenefitsPreviousView, setEmployerBenefitsPreviousView] = useState<AppView>("landing");
 
   // API state
   const [daycares, setDaycares] = useState<Daycare[]>([]);
@@ -342,7 +344,11 @@ export default function App() {
       <LandingPage
         onGetStarted={() => setCurrentView("needs-form")}
         onAbout={() => setCurrentView("about")}
-        onEmployerBenefits={() => setCurrentView("employer-benefits")}
+        onEmployerBenefits={() => {
+          setSelectedEmployerName(null);
+          setEmployerBenefitsPreviousView("landing");
+          setCurrentView("employer-benefits");
+        }}
         onTrust={() => setCurrentView("news")}
         onConcierge={() => setCurrentView("concierge")}
       />
@@ -360,9 +366,9 @@ export default function App() {
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
         {/* Header */}
         <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
-          <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="px-6 py-4 flex items-center justify-between">
             <button
-              onClick={() => setCurrentView("landing")}
+              onClick={() => setCurrentView(employerBenefitsPreviousView)}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <ArrowLeft className="size-5" />
@@ -396,7 +402,12 @@ export default function App() {
             <MapPin className="size-4" />
             <span>Showing employers within 50 miles of {locationLabel}</span>
           </div>
-          <EmployerBenefits lat={userLocation.lat} lng={userLocation.lng} radius={50} />
+          <EmployerBenefits
+              lat={userLocation.lat}
+              lng={userLocation.lng}
+              radius={50}
+              initialSearch={selectedEmployerName ?? undefined}
+            />
         </div>
       </div>
     );
@@ -736,6 +747,11 @@ export default function App() {
                 onMapClick={() => {
                   setPinnedDaycare(null);
                   setSelectedDaycare(null);
+                }}
+                onEmployerBenefitsClick={(company) => {
+                  setSelectedEmployerName(company.name);
+                  setEmployerBenefitsPreviousView("search");
+                  setCurrentView("employer-benefits");
                 }}
                 radiusMiles={filters.maxDistance}
               />

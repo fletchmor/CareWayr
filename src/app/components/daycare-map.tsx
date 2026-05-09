@@ -53,6 +53,7 @@ interface DaycareMapProps {
   onDaycareClick: (daycare: Daycare) => void;
   onMapClick?: () => void;
   radiusMiles: number;
+  onEmployerBenefitsClick?: (company: EmployerCompany) => void;
 }
 
 // Decode Google Maps encoded polyline string into lat/lng pairs
@@ -365,9 +366,10 @@ function WorkplaceMarker({ workplace, zoomedInRef }: WorkplaceMarkerProps) {
 interface EmployerMarkerProps {
   company: EmployerCompany;
   zoomedInRef: MutableRefObject<boolean>;
+  onEmployerBenefitsClick?: (company: EmployerCompany) => void;
 }
 
-function EmployerMarker({ company, zoomedInRef }: EmployerMarkerProps) {
+function EmployerMarker({ company, zoomedInRef, onEmployerBenefitsClick }: EmployerMarkerProps) {
   const map = useMap();
   const icon = company.benefits.onSiteDaycare ? employerOnSiteIcon : employerBenefitsIcon;
 
@@ -394,14 +396,24 @@ function EmployerMarker({ company, zoomedInRef }: EmployerMarkerProps) {
           <p className="text-sm text-gray-500 mt-0.5">{company.industry} • {company.city}</p>
           <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
             <span className="text-green-600 font-medium text-sm">{company.distance} mi</span>
-            <a
-              href={company.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-teal-600 hover:text-teal-700 font-medium"
-            >
-              View Benefits →
-            </a>
+            {onEmployerBenefitsClick ? (
+              <button
+                type="button"
+                onClick={() => onEmployerBenefitsClick(company)}
+                className="text-xs text-teal-600 hover:text-teal-700 font-medium"
+              >
+                View Benefits →
+              </button>
+            ) : (
+              <a
+                href={company.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-teal-600 hover:text-teal-700 font-medium"
+              >
+                View Benefits →
+              </a>
+            )}
           </div>
         </div>
       </Popup>
@@ -426,6 +438,7 @@ export function DaycareMap({
   onDaycareClick,
   onMapClick,
   radiusMiles,
+  onEmployerBenefitsClick,
 }: DaycareMapProps) {
   const radiusMeters = radiusMiles * MILES_TO_METERS;
   const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
@@ -507,7 +520,12 @@ export function DaycareMap({
 
       {/* Employer benefits markers */}
       {employerCompanies.map((company) => (
-        <EmployerMarker key={company.name} company={company} zoomedInRef={zoomedInRef} />
+        <EmployerMarker
+          key={company.name}
+          company={company}
+          zoomedInRef={zoomedInRef}
+          onEmployerBenefitsClick={onEmployerBenefitsClick}
+        />
       ))}
 
       {/* Daycare markers */}
