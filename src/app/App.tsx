@@ -330,14 +330,16 @@ export default function App() {
   }, [currentView, userLocation.lat, userLocation.lng, debouncedMaxDistance]);
 
   // Scroll to pinned daycare in the list when clicking a map marker
+  // Skip when map tab is active — calling scrollIntoView on a display:none element
+  // causes iOS Safari to scroll the document body off-screen (blank white page)
   useEffect(() => {
-    if (pinnedDaycare) {
+    if (pinnedDaycare && mobileView !== "map") {
       const element = document.getElementById(`daycare-${pinnedDaycare.id}`);
       if (element) {
         element.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
-  }, [pinnedDaycare]);
+  }, [pinnedDaycare, mobileView]);
 
   // Commute corridor polyline (home → work route, shown when 2 locations)
   const [commutePolyline, setCommutePolyline] = useState<string | null>(null);

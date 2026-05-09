@@ -280,7 +280,7 @@ function DaycareMarker({ daycare, isPinned, onDaycareClick, showPopup = true }: 
     <Marker
       position={[daycare.lat, daycare.lng]}
       icon={isPinned ? selectedIcon : defaultIcon}
-      eventHandlers={{ click: () => onDaycareClick(daycare) }}
+      eventHandlers={{ click: (e) => { L.DomEvent.stopPropagation(e); onDaycareClick(daycare); } }}
     >
       {showPopup && (
         <Popup>
