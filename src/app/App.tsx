@@ -995,6 +995,7 @@ export default function App() {
               }}
               radiusMiles={filters.maxDistance}
               disablePopups={true}
+              disablePinZoom={true}
             />
             {/* Map Pin Toggle Controls */}
             <div className="absolute top-0 inset-x-0 bg-white border-b border-gray-200 shadow-sm px-3 py-2 z-[1000] flex gap-2">
@@ -1145,9 +1146,10 @@ export default function App() {
         </div>
       </div>
 
-      {/* Mobile Detail Modal */}
+      {/* Mobile Detail Modal — z-[1500] sits above Leaflet marker pane (z-600),
+          the map toggle bar (z-1000), and the Leaflet popup pane (z-1100). */}
       {selectedDaycare && (
-        <div className="md:hidden fixed inset-0 z-50 bg-white">
+        <div className="md:hidden fixed inset-0 z-[1500] flex flex-col bg-white">
           <DaycareDetail
             daycare={selectedDaycare}
             userLocation={userLocation}

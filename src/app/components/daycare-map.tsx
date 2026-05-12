@@ -55,6 +55,7 @@ interface DaycareMapProps {
   disablePopups?: boolean;
   radiusMiles: number;
   onEmployerBenefitsClick?: (company: EmployerCompany) => void;
+  disablePinZoom?: boolean;
 }
 
 // Decode Google Maps encoded polyline string into lat/lng pairs
@@ -194,6 +195,7 @@ interface MapControllerProps {
   pinnedDaycare: Daycare | null;
   userLocation: { lat: number; lng: number };
   commutePolyline?: string | null;
+  disablePinZoom?: boolean;
 }
 
 function MapClickHandler({
@@ -236,7 +238,7 @@ function MapClickHandler({
   return null;
 }
 
-function MapController({ pinnedDaycare, userLocation, commutePolyline }: MapControllerProps) {
+function MapController({ pinnedDaycare, userLocation, commutePolyline, disablePinZoom }: MapControllerProps) {
   const map = useMap();
   const prevUserLocationRef = useRef(userLocation);
   const prevCommutePolylineRef = useRef(commutePolyline);
@@ -266,7 +268,13 @@ function MapController({ pinnedDaycare, userLocation, commutePolyline }: MapCont
       return;
     }
 
-    map.flyTo([pinnedDaycare.lat, pinnedDaycare.lng], 15, { animate: true, duration: 0.6 });
+    if (disablePinZoom) {
+      // panTo keeps the current zoom level so existing tiles stay cached — avoids
+      // a white-screen tile-reload on mobile when tapping a pin.
+      map.panTo([pinnedDaycare.lat, pinnedDaycare.lng], { animate: true, duration: 0.6 });
+    } else {
+      map.flyTo([pinnedDaycare.lat, pinnedDaycare.lng], 15, { animate: true, duration: 0.6 });
+    }
     // routePolyline intentionally excluded — it's rendered in JSX and doesn't
     // affect map camera; including it caused a second flyTo when the route loaded.
   }, [pinnedDaycare, commutePolyline, userLocation, map]);
@@ -329,7 +337,7 @@ function WorkplaceMarker({ workplace, zoomedInRef }: WorkplaceMarkerProps) {
     <Marker
       position={[workplace.lat, workplace.lng]}
       icon={workplaceIcon}
-      eventHandlers={{ click: () => { zoomedInRef.current = true; map.flyTo([workplace.lat, workplace.lng], 15, { animate: true, duration: 0.6 }); } }}
+      eventHandlers={{ click: () => { zoomedInRef.current = true; map.panTo([workplace.lat, workplace.lng], { animate: true, duration: 0.6 }); } }}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -367,7 +375,7 @@ function EmployerMarker({ company, zoomedInRef, onEmployerBenefitsClick }: Emplo
     <Marker
       position={[company.location.lat, company.location.lng]}
       icon={icon}
-      eventHandlers={{ click: () => { zoomedInRef.current = true; map.flyTo([company.location.lat, company.location.lng], 15, { animate: true, duration: 0.6 }); } }}
+      eventHandlers={{ click: () => { zoomedInRef.current = true; map.panTo([company.location.lat, company.location.lng], { animate: true, duration: 0.6 }); } }}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -430,6 +438,7 @@ export function DaycareMap({
   radiusMiles,
   onEmployerBenefitsClick,
   disablePopups = false,
+  disablePinZoom = false,
 }: DaycareMapProps) {
   const radiusMeters = radiusMiles * MILES_TO_METERS;
   const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
@@ -452,7 +461,7 @@ export function DaycareMap({
       <ZoomControl position="bottomright" />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
-      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} commutePolyline={commutePolyline} />
+      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} commutePolyline={commutePolyline} disablePinZoom={disablePinZoom} />
       <MapClickHandler onClick={onMapClick} pinnedDaycare={pinnedDaycare} zoomedInRef={zoomedInRef} commutePolyline={commutePolyline} markerClickedRef={markerClickedRef} />
 
       {/* Commute corridor polyline (home → work) */}
