@@ -343,15 +343,6 @@ export default function App() {
     }
   }, [pinnedDaycare, mobileView, selectedDaycare]);
 
-  // Lock body scroll while the mobile detail modal is open to prevent iOS from
-  // scrolling the underlying page behind the fixed overlay (shows white on close).
-  useEffect(() => {
-    if (selectedDaycare) {
-      document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = ''; };
-    }
-  }, [selectedDaycare]);
-
   // Commute corridor polyline (home → work route, shown when 2 locations)
   const [commutePolyline, setCommutePolyline] = useState<string | null>(null);
   const isCommuteMode = (careNeeds?.locations?.length ?? 0) === 2;

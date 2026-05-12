@@ -262,17 +262,16 @@ function MapController({ pinnedDaycare, userLocation, commutePolyline, disablePi
       // Re-center when location changed or transitioning out of commute mode
       if (userLocationChanged || wasCommute) {
         map.setView([userLocation.lat, userLocation.lng], 13);
-      } else {
+      } else if (!disablePinZoom) {
+        // Only zoom out on desktop — mobile never zoomed in so no need to zoom out.
         map.setZoom(Math.max(map.getZoom() - 2, 13));
       }
       return;
     }
 
-    if (disablePinZoom) {
-      // panTo keeps the current zoom level so existing tiles stay cached — avoids
-      // a white-screen tile-reload on mobile when tapping a pin.
-      map.panTo([pinnedDaycare.lat, pinnedDaycare.lng], { animate: true, duration: 0.6 });
-    } else {
+    // On mobile (disablePinZoom=true) skip all map movement — any pan/zoom causes
+    // tiles to reload and shows a white screen on slow mobile connections.
+    if (!disablePinZoom) {
       map.flyTo([pinnedDaycare.lat, pinnedDaycare.lng], 15, { animate: true, duration: 0.6 });
     }
     // routePolyline intentionally excluded — it's rendered in JSX and doesn't
