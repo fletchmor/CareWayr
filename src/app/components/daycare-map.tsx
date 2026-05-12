@@ -193,7 +193,6 @@ const formatWorkplaceType = (type: string): string => {
 interface MapControllerProps {
   pinnedDaycare: Daycare | null;
   userLocation: { lat: number; lng: number };
-  routePolyline?: string | null;
   commutePolyline?: string | null;
 }
 
@@ -202,16 +201,21 @@ function MapClickHandler({
   pinnedDaycare,
   zoomedInRef,
   commutePolyline,
+  markerClickedRef,
 }: {
   onClick?: () => void;
   pinnedDaycare: Daycare | null;
   zoomedInRef: MutableRefObject<boolean>;
   commutePolyline?: string | null;
+  markerClickedRef: MutableRefObject<boolean>;
 }) {
   const map = useMap();
   useMapEvents({
     click: (e) => {
-      // On touch devices Leaflet propagates marker clicks to the map — ignore them
+      // On iOS, Leaflet fires a map click right after a marker click even when
+      // stopPropagation was called. Two guards: (1) a ref set by the marker for
+      // ~50 ms after its click, and (2) a DOM target check for the marker element.
+      if (markerClickedRef.current) return;
       const target = e.originalEvent?.target as HTMLElement | null;
       if (target?.closest('.leaflet-marker-icon, .leaflet-marker-shadow')) return;
 
@@ -232,7 +236,7 @@ function MapClickHandler({
   return null;
 }
 
-function MapController({ pinnedDaycare, userLocation, routePolyline, commutePolyline }: MapControllerProps) {
+function MapController({ pinnedDaycare, userLocation, commutePolyline }: MapControllerProps) {
   const map = useMap();
   const prevUserLocationRef = useRef(userLocation);
   const prevCommutePolylineRef = useRef(commutePolyline);
@@ -263,7 +267,9 @@ function MapController({ pinnedDaycare, userLocation, routePolyline, commutePoly
     }
 
     map.flyTo([pinnedDaycare.lat, pinnedDaycare.lng], 15, { animate: true, duration: 0.6 });
-  }, [pinnedDaycare, routePolyline, commutePolyline, userLocation, map]);
+    // routePolyline intentionally excluded — it's rendered in JSX and doesn't
+    // affect map camera; including it caused a second flyTo when the route loaded.
+  }, [pinnedDaycare, commutePolyline, userLocation, map]);
 
   return null;
 }
@@ -273,14 +279,22 @@ interface DaycareMarkerProps {
   isPinned: boolean;
   onDaycareClick: (daycare: Daycare) => void;
   showPopup?: boolean;
+  markerClickedRef: MutableRefObject<boolean>;
 }
 
-function DaycareMarker({ daycare, isPinned, onDaycareClick, showPopup = true }: DaycareMarkerProps) {
+function DaycareMarker({ daycare, isPinned, onDaycareClick, showPopup = true, markerClickedRef }: DaycareMarkerProps) {
   return (
     <Marker
       position={[daycare.lat, daycare.lng]}
       icon={isPinned ? selectedIcon : defaultIcon}
-      eventHandlers={{ click: (e) => { L.DomEvent.stopPropagation(e); onDaycareClick(daycare); } }}
+      eventHandlers={{ click: (e) => {
+        L.DomEvent.stopPropagation(e);
+        // Set flag so MapClickHandler ignores the map click Leaflet fires
+        // immediately after on iOS touch devices.
+        markerClickedRef.current = true;
+        setTimeout(() => { markerClickedRef.current = false; }, 50);
+        onDaycareClick(daycare);
+      }}}
     >
       {showPopup && (
         <Popup>
@@ -421,6 +435,9 @@ export function DaycareMap({
   const resolvedLocations = userLocations ?? [{ ...userLocation, name: "Your Location" }];
   const multipleLocations = resolvedLocations.length > 1;
   const zoomedInRef = useRef(false);
+  // Shared flag: set by DaycareMarker on click so MapClickHandler ignores the
+  // spurious map-level click that Leaflet generates on iOS touch devices.
+  const markerClickedRef = useRef(false);
 
   return (
     <MapContainer
@@ -435,8 +452,8 @@ export function DaycareMap({
       <ZoomControl position="bottomright" />
       <TileLayer attribution={TILE_LAYER_ATTRIBUTION} url={TILE_LAYER_URL} />
 
-      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} routePolyline={routePolyline} commutePolyline={commutePolyline} />
-      <MapClickHandler onClick={onMapClick} pinnedDaycare={pinnedDaycare} zoomedInRef={zoomedInRef} commutePolyline={commutePolyline} />
+      <MapController pinnedDaycare={pinnedDaycare} userLocation={userLocation} commutePolyline={commutePolyline} />
+      <MapClickHandler onClick={onMapClick} pinnedDaycare={pinnedDaycare} zoomedInRef={zoomedInRef} commutePolyline={commutePolyline} markerClickedRef={markerClickedRef} />
 
       {/* Commute corridor polyline (home → work) */}
       {commutePolyline && (
@@ -513,6 +530,7 @@ export function DaycareMap({
           isPinned={pinnedDaycare?.id === daycare.id}
           onDaycareClick={onDaycareClick}
           showPopup={!disablePopups}
+          markerClickedRef={markerClickedRef}
         />
       ))}
     </MapContainer>

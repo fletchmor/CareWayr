@@ -329,17 +329,28 @@ export default function App() {
     fetchEmployerBenefits();
   }, [currentView, userLocation.lat, userLocation.lng, debouncedMaxDistance]);
 
-  // Scroll to pinned daycare in the list when clicking a map marker
-  // Skip when map tab is active — calling scrollIntoView on a display:none element
-  // causes iOS Safari to scroll the document body off-screen (blank white page)
+  // Scroll to pinned daycare in the list after the detail modal closes.
+  // Guards: (1) skip when map tab is active — element is display:none, iOS Safari
+  //         would scroll document.body off-screen instead of the container.
+  //         (2) skip while the detail modal is open — same iOS body-scroll risk,
+  //         and we want the scroll to happen *after* the user returns to the list.
   useEffect(() => {
-    if (pinnedDaycare && mobileView !== "map") {
+    if (pinnedDaycare && mobileView !== "map" && !selectedDaycare) {
       const element = document.getElementById(`daycare-${pinnedDaycare.id}`);
       if (element) {
         element.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
-  }, [pinnedDaycare, mobileView]);
+  }, [pinnedDaycare, mobileView, selectedDaycare]);
+
+  // Lock body scroll while the mobile detail modal is open to prevent iOS from
+  // scrolling the underlying page behind the fixed overlay (shows white on close).
+  useEffect(() => {
+    if (selectedDaycare) {
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = ''; };
+    }
+  }, [selectedDaycare]);
 
   // Commute corridor polyline (home → work route, shown when 2 locations)
   const [commutePolyline, setCommutePolyline] = useState<string | null>(null);
