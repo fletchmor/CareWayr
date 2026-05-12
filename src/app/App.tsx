@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useRef, useMemo, Component, type ReactNode } from "react";
 import { ArrowLeft, Search, MapPin, SlidersHorizontal, X, Loader2, Building2, Car, Footprints, Star, AlertTriangle } from "lucide-react";
 import { DaycareCard, type Daycare } from "@/app/components/daycare-card";
 import { DaycareDetail, prefetchDaycareHours } from "@/app/components/daycare-detail";
@@ -12,6 +12,39 @@ import { EmployerBenefits } from "@/app/pages/employer-benefits";
 import { NewsPage } from "@/app/pages/news-page";
 
 const LIVERMORE_DEFAULT = { lat: 37.68058, lng: -121.76437 };
+
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error("[CareWayr] render error:", error.message, info.componentStack);
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="fixed inset-0 bg-white z-[9999] flex flex-col items-center justify-center p-8 text-center">
+          <p className="font-bold text-red-600 mb-2">Render error — tap to retry</p>
+          <p className="text-xs text-gray-500 font-mono break-all mb-6">{this.state.error.message}</p>
+          <button
+            className="px-6 py-3 bg-teal-600 text-white rounded-xl font-semibold"
+            onClick={() => this.setState({ error: null })}
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits" | "news";
@@ -646,6 +679,7 @@ export default function App() {
   const activeFilterCount = (!isCommuteMode && filters.maxDistance < 15 ? 1 : 0) + filters.facilityTypes.length;
 
   return (
+    <ErrorBoundary>
     <div className="h-screen-ios flex flex-col bg-gray-50">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 shadow-sm shrink-0 pt-safe">
@@ -1045,8 +1079,11 @@ export default function App() {
         )}
 
         {/* Right Half - Map or Detail View */}
+        {/* mobileView === "map" check prevents a second Leaflet instance running
+            simultaneously alongside the mobile map — Leaflet registers global DOM
+            listeners and two concurrent instances can corrupt each other on cleanup. */}
         <div className="hidden md:flex w-1/2 flex-col">
-          {selectedDaycare ? (
+          {mobileView === "map" ? null : selectedDaycare ? (
             <DaycareDetail
               daycare={selectedDaycare}
               userLocation={userLocation}
@@ -1165,5 +1202,6 @@ export default function App() {
         />
       )}
     </div>
+    </ErrorBoundary>
   );
 }
