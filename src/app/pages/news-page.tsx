@@ -99,7 +99,7 @@ export function NewsPage({ onBack }: NewsPageProps) {
             <Info className="size-4 shrink-0 mt-0.5" />
             <span>
               Results are filtered for childcare-relevant incidents — abuse, neglect, investigations,
-              licensing actions, and safety concerns. Covers the last 30 days from thousands of sources.
+              licensing actions, and safety concerns. Powered by Google News.
             </span>
           </div>
         </div>

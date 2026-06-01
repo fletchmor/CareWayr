@@ -222,9 +222,9 @@ function InfoBanner() {
       <div className="text-sm text-amber-800">
         <p className="font-medium">About this search</p>
         <p className="mt-1">
-          This tool searches for news articles about daycare incidents (abuse, neglect, investigations, etc.).
-          Results are filtered to show only relevant childcare news.
-          Note: Search covers the last 30 days of news from thousands of sources.
+          Searches Google News for articles about daycare incidents (abuse, neglect, investigations,
+          licensing actions, and safety concerns). Results are filtered to show only relevant
+          childcare news from local and national sources.
         </p>
       </div>
     </div>

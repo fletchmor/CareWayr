@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { Daycare } from "./daycare-card";
 import { formatDate } from "../utils/facility";
+import { NewsSearch } from "./news-search";
 
 // =============================================================================
 // Types
@@ -294,6 +295,19 @@ export function prefetchDaycareHours(id: string, stateCode?: string) {
     .then(res => res.ok ? res.json() : null)
     .then(data => { if (data) hoursCache.set(id, { hours: data.hours ?? null, phone: data.phone ?? null }); })
     .catch(() => {});
+}
+
+// =============================================================================
+// Helpers
+// =============================================================================
+
+const STATE_NAMES: Record<string, string> = { CA: 'California', MN: 'Minnesota', WA: 'Washington' };
+
+function buildNewsQuery(daycare: Daycare): string {
+  // Extract city from address: "123 Main St, Oakland, CA 94601" → "Oakland"
+  const city = daycare.address.split(',')[1]?.trim() ?? '';
+  const stateName = STATE_NAMES[daycare.stateCode ?? ''] ?? '';
+  return [daycare.name, city, stateName].filter(Boolean).join(' ');
 }
 
 // =============================================================================
@@ -642,10 +656,10 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
         {!daycare.facilityNumber && daycare.stateCode === 'CA' && <CleanRecordBadge />}
 
         {/* News Monitoring */}
-        <div className="flex items-center gap-3 px-1">
-          <span className="bg-orange-100 text-orange-700 text-xs font-semibold px-3 py-1 rounded-full shrink-0">Coming Soon</span>
-          <p className="text-sm text-gray-500">Negative news search is under development.</p>
-        </div>
+        <NewsSearch
+          compact
+          initialQuery={buildNewsQuery(daycare)}
+        />
       </div>
 
       {/* Footer Actions */}
