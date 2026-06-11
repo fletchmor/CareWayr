@@ -655,8 +655,9 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
 
         {!daycare.facilityNumber && daycare.stateCode === 'CA' && <CleanRecordBadge />}
 
-        {/* News Monitoring */}
+        {/* News Monitoring — keyed by daycare so results reset when switching facilities */}
         <NewsSearch
+          key={daycare.id}
           compact
           initialQuery={buildNewsQuery(daycare)}
         />

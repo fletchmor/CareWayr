@@ -257,6 +257,7 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
   const [results, setResults] = useState<NewsSearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [showAllArticles, setShowAllArticles] = useState(false);
 
   const searchNews = async (searchQuery?: string) => {
     const q = searchQuery || query;
@@ -338,13 +339,21 @@ export function NewsSearch({ initialQuery = "", autoSearch = false, compact = fa
                 <p className="text-sm text-orange-800 font-medium">
                   {getArticleCountText(results.totalResults)}
                 </p>
-                {results.articles.slice(0, MAX_COMPACT_ARTICLES).map((article, i) => (
-                  <CompactArticleCard key={i} article={article} />
-                ))}
-                {results.totalResults > MAX_COMPACT_ARTICLES && (
-                  <p className="text-xs text-center text-orange-600">
-                    +{results.totalResults - MAX_COMPACT_ARTICLES} more articles
-                  </p>
+                {results.articles
+                  .slice(0, showAllArticles ? results.articles.length : MAX_COMPACT_ARTICLES)
+                  .map((article, i) => (
+                    <CompactArticleCard key={i} article={article} />
+                  ))}
+                {results.articles.length > MAX_COMPACT_ARTICLES && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllArticles(!showAllArticles)}
+                    className="w-full text-xs text-center text-orange-600 hover:text-orange-800 font-medium transition-colors"
+                  >
+                    {showAllArticles
+                      ? "Show fewer articles"
+                      : `+${results.articles.length - MAX_COMPACT_ARTICLES} more articles`}
+                  </button>
                 )}
               </div>
             )}
