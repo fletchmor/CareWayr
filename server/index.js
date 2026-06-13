@@ -18,7 +18,7 @@ const app = express();
 const port = process.env.PORT || 3001;
 const GOOGLE_PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
 
-app.use(cors({ origin: ['https://carewayr.vercel.app', 'https://www.carewayr.com', 'https://carewayr.com', 'http://localhost:5173'] }));
+app.use(cors({ origin: ['https://carewayr.vercel.app', 'https://www.carewayr.com', 'https://carewayr.com', 'http://localhost:5173', /\.vercel\.app$/] }));
 app.use(express.json());
 
 // Global rate limit — 120 req/min per IP
