@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './env.js';
 import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -13,6 +13,7 @@ import workplaceRoutes from './routes/workplaces.js';
 import companyRoutes from './routes/companies.js';
 import facilityRoutes from './routes/facilities.js';
 import newsRoutes from './routes/news.js';
+import { ensureSchema } from './migrate.js';
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -42,6 +43,17 @@ workplaceRoutes(app, { GOOGLE_PLACES_API_KEY });
 companyRoutes(app);
 facilityRoutes(app);
 newsRoutes(app, { NEWSAPI_KEY: process.env.NEWSAPI_KEY });
+
+// Ensure required schema (e.g. the is_active column) exists before serving, so a
+// deploy never breaks on a missing migration. Failures are logged but non-fatal —
+// the server still starts (avoids a crash loop), and per-request error handling
+// surfaces any genuinely broken queries.
+try {
+  await ensureSchema(pool);
+  console.log('Schema guard: ensured is_active column is present');
+} catch (err) {
+  console.error('Schema guard failed (continuing to start anyway):', err.message);
+}
 
 app.listen(port, () => {
   console.log(`CarefullyCare API running at http://localhost:${port}`);

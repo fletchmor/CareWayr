@@ -501,7 +501,7 @@ function LocationRow({
               if (e.key === "Escape") setShowSuggestions(false);
             }}
             onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
-            placeholder="e.g. San Diego, CA · 94102 · Minneapolis, MN"
+            placeholder="e.g. Austin, TX · 60601 · Seattle, WA"
             className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
           />
           {showSuggestions && suggestions.length > 0 && (
@@ -692,14 +692,14 @@ export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
           } else {
             const data = await res.json().catch(() => ({}));
             updateLocation(id, {
-              error: data.error || "Your location appears to be outside California and Minnesota. Please enter a California or Minnesota address manually.",
+              error: data.error || "We couldn't verify that location. Please enter a city, ZIP code, or address in the United States.",
               resolved: null,
               loading: false,
             });
           }
         } catch {
           updateLocation(id, {
-            error: "Unable to verify your location. Please enter a California or Minnesota address manually.",
+            error: "Unable to verify your location. Please enter a U.S. city, ZIP code, or address.",
             resolved: null,
             loading: false,
           });

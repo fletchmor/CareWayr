@@ -1,11 +1,13 @@
 import redis from '../redis.js';
+import { normalizeState } from '../states.js';
 
 export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
 
   // Search daycares by location
   app.get('/api/daycares', async (req, res) => {
     try {
-      const { lat, lng, radius = 10, limit = 5000, state = 'CA' } = req.query;
+      const { lat, lng, radius = 10, limit = 5000 } = req.query;
+      const stateCode = normalizeState(req.query.state) ?? 'CA';
 
       if (!lat || !lng) {
         return res.status(400).json({ error: 'lat and lng are required' });
@@ -17,7 +19,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
       // Round to 3 decimal places (~100m) for cache key so nearby searches share results
       const rLat = parseFloat(parseFloat(lat).toFixed(3));
       const rLng = parseFloat(parseFloat(lng).toFixed(3));
-      const cacheKey = `daycares:v2:${rLat}:${rLng}:${safeRadius}:${state.toUpperCase()}`;
+      const cacheKey = `daycares:v3:${rLat}:${rLng}:${safeRadius}:${stateCode}`;
       const cached = await redis.get(cacheKey);
       if (cached) {
         return res.json(cached);
@@ -50,15 +52,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           FROM app.care_centers
           WHERE geom IS NOT NULL
             AND state_code = $5
-            AND (
-              (state_code IN ('CA', 'MN') AND facility_status = 'LICENSED') OR
-              (state_code = 'WA' AND facility_status = 'Active')
-            )
-            AND (
-              state_code = 'CA' OR
-              (state_code = 'MN' AND facility_type IN ('Child Care Center', 'Certified Child Care Center')) OR
-              state_code = 'WA'
-            )
+            AND is_active
             AND ST_DWithin(
               geom::geography,
               ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography,
@@ -75,7 +69,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         parseFloat(lng),
         radiusMeters,
         safeLimit,
-        state.toUpperCase(),
+        stateCode,
       ]);
 
       const daycares = result.rows.map(row => {
@@ -94,7 +88,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
           distance: Math.round(row.distance * 100) / 100,
           lat: parseFloat(row.lat),
           lng: parseFloat(row.lng),
-          stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
+          stateCode,
         };
       });
 
@@ -112,7 +106,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
   app.get('/api/daycares/:id', async (req, res) => {
     try {
       const { id } = req.params;
-      const { state = 'CA' } = req.query;
+      const stateCode = normalizeState(req.query.state) ?? 'CA';
 
       const query = `
         SELECT
@@ -161,7 +155,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
         county: row.county,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
-        stateCode: state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA',
+        stateCode,
       });
     } catch (err) {
       console.error('Error fetching daycare:', err);
@@ -173,8 +167,7 @@ export default function daycareRoutes(app, { pool, GOOGLE_PLACES_API_KEY }) {
   app.get('/api/daycares/:id/hours', async (req, res) => {
     try {
       const { id } = req.params;
-      const { state = 'CA' } = req.query;
-      const stateAbbr = state === 'MN' ? 'MN' : state === 'WA' ? 'WA' : 'CA';
+      const stateAbbr = normalizeState(req.query.state) ?? 'CA';
 
       const dbResult = await pool.query(
         `SELECT facility_name, facility_city, facility_hours, facility_telephone, place_id FROM app.care_centers WHERE objectid = $1`,

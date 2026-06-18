@@ -301,7 +301,20 @@ export function prefetchDaycareHours(id: string, stateCode?: string) {
 // Helpers
 // =============================================================================
 
-const STATE_NAMES: Record<string, string> = { CA: 'California', MN: 'Minnesota', WA: 'Washington' };
+const STATE_NAMES: Record<string, string> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+  CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia',
+  FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
+  IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana',
+  ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan',
+  MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana',
+  NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+  OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania',
+  RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota',
+  TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+  WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
 
 function buildNewsQuery(daycare: Daycare): string {
   // Extract city from address: "123 Main St, Oakland, CA 94601" → "Oakland"
@@ -522,7 +535,8 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
           </div>
         </section>
 
-        {/* Inspection History */}
+        {/* Inspection History — CA only (other states have no public inspection data) */}
+        {daycare.stateCode === 'CA' && (
         <section className="bg-gray-50 rounded-xl p-5 mb-6">
           <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
             <ClipboardCheck className="size-5 text-gray-700" aria-hidden="true" />
@@ -563,6 +577,7 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
             )}
           </div>
         </section>
+        )}
 
         {/* Detailed Reports — CA only (MN has no public inspection API) */}
         {daycare.facilityNumber && daycare.stateCode === 'CA' && (

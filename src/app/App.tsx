@@ -72,6 +72,10 @@ const WA_FACILITY_TYPES = [
   { id: "OUTDOOR NATURE BASED PROGRAM", label: "Outdoor Nature Based", color: "green" },
 ];
 
+// States where we have curated facility-type chips + care-type → facility-type mapping.
+// For all other states, type filtering is disabled (show all active centers).
+const TYPED_STATES = new Set(["CA", "MN", "WA"]);
+
 // Maps needs-form care type IDs to DB facility type values (includes both CA and MN type names)
 const CARE_TYPE_TO_FACILITY_TYPES: Record<string, string[]> = {
   "daycare":           ["DAY CARE CENTER", "Child Care Center", "Certified Child Care Center", "CHILD CARE CENTER"],
@@ -657,11 +661,16 @@ export default function App() {
           setPinnedDaycare(null);
           setCommutePolyline(null);
           setInspectionDisclaimerDismissed(false);
-          // Pre-populate facility type filter from selected care types
+          // Pre-populate facility type filter from selected care types — only for
+          // states with a curated type taxonomy. Elsewhere, leave the filter empty
+          // so results are never silently narrowed to zero (graceful degradation).
+          const submittedState = needs.locations?.[0]?.state ?? "CA";
           const mapped = new Set<string>();
-          for (const ct of needs.careTypes) {
-            for (const ft of CARE_TYPE_TO_FACILITY_TYPES[ct] ?? []) {
-              mapped.add(ft);
+          if (TYPED_STATES.has(submittedState)) {
+            for (const ct of needs.careTypes) {
+              for (const ft of CARE_TYPE_TO_FACILITY_TYPES[ct] ?? []) {
+                mapped.add(ft);
+              }
             }
           }
           setFilters((prev) => ({ ...prev, facilityTypes: [...mapped] }));
@@ -790,7 +799,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Facility Type Filter */}
+                {/* Facility Type Filter — only shown for states with curated types */}
+                {TYPED_STATES.has(locationState) && (
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-900 mb-3">
                     Facility Type
@@ -821,6 +831,7 @@ export default function App() {
                     ))}
                   </div>
                 </div>
+                )}
 
               </div>
 
@@ -885,11 +896,11 @@ export default function App() {
           </div>
 
           {/* Inspection data disclaimer for non-CA states */}
-          {(primaryLocation?.state === 'MN' || primaryLocation?.state === 'WA') && !inspectionDisclaimerDismissed && (
+          {primaryLocation?.state && primaryLocation.state !== 'CA' && !inspectionDisclaimerDismissed && (
             <div className="px-4 py-3 bg-amber-50 border-b border-amber-200 shrink-0 flex items-start gap-3">
               <AlertTriangle className="size-4 text-amber-600 mt-0.5 shrink-0" />
               <p className="text-sm text-amber-800 flex-1">
-                Inspection and complaint report data is only available for California centers. This information isn't shown for {primaryLocation?.state === 'WA' ? 'Washington' : 'Minnesota'} locations.
+                Inspection and complaint report data is currently only available for California centers. This information isn't shown for centers in other states yet.
               </p>
               <button
                 type="button"

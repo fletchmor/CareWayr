@@ -408,7 +408,7 @@ function LocateInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
         {/* Body */}
         <div className="p-6">
           <p className="text-gray-600 mb-6">
-            Enter your home address, workplace, or any location in California or Minnesota.
+            Enter your home address, workplace, or any location in the United States.
             CareWayr maps every licensed childcare center within your chosen radius —
             you can even search from two locations at once to find centers along your commute.
           </p>

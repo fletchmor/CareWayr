@@ -1,3 +1,5 @@
+import { normalizeState } from '../states.js';
+
 // Decode OSRM polyline5 format into [lat, lng] pairs
 function decodePolyline(encoded) {
   const points = [];
@@ -22,7 +24,6 @@ function decodePolyline(encoded) {
   return points;
 }
 
-const VALID_STATES = new Set(['CA', 'MN', 'WA']);
 
 export default function commuteRoutes(app, { pool }) {
   // GET /api/daycares/commute — must be registered before /api/daycares/:id
@@ -47,8 +48,8 @@ export default function commuteRoutes(app, { pool }) {
     }
 
     // C1: Allowlist state before any SQL use
-    const stateCode = (state || 'CA').toUpperCase();
-    if (!VALID_STATES.has(stateCode)) {
+    const stateCode = normalizeState(state);
+    if (!stateCode) {
       return res.status(400).json({ error: 'Invalid state' });
     }
 
@@ -110,15 +111,7 @@ export default function commuteRoutes(app, { pool }) {
           FROM app.care_centers
           WHERE geom IS NOT NULL
             AND state_code = $4
-            AND (
-              (state_code IN ('CA', 'MN') AND facility_status = 'LICENSED') OR
-              (state_code = 'WA' AND facility_status = 'Active')
-            )
-            AND (
-              state_code = 'CA' OR
-              (state_code = 'MN' AND facility_type IN ('Child Care Center', 'Certified Child Care Center')) OR
-              state_code = 'WA'
-            )
+            AND is_active
             AND ST_DWithin(
               geom::geography,
               ST_GeomFromText('${wkt}', 4326)::geography,
@@ -151,7 +144,7 @@ export default function commuteRoutes(app, { pool }) {
         distance: Math.round(row.distance * 100) / 100,
         lat: parseFloat(row.lat),
         lng: parseFloat(row.lng),
-        stateCode: stateCode === 'MN' ? 'MN' : stateCode === 'WA' ? 'WA' : 'CA',
+        stateCode,
       }));
 
       res.json({ daycares, routePolyline: routeGeometry });
