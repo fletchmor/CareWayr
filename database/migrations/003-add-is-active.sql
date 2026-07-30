@@ -6,14 +6,19 @@
 ALTER TABLE app.care_centers ADD COLUMN IF NOT EXISTS is_active boolean;
 
 -- 2. Backfill the active rule:
---    CA     -> LICENSED
---    MN, WA -> Active
+--    CA -> LICENSED
+--    MN -> LICENSED + center types only (production MN is licensing data;
+--          Family Child Care stays hidden — exact parity with the
+--          pre-50-state visibility rule so a backfill never changes what
+--          MN users see)
+--    WA -> Active
 --    every other state -> OPEN (the only status those states carry)
---    MN's date-stamped statuses and the 3 junk rows fall to false.
 UPDATE app.care_centers
 SET is_active = CASE
-  WHEN state_code = 'CA'         THEN facility_status = 'LICENSED'
-  WHEN state_code IN ('MN','WA') THEN facility_status = 'Active'
+  WHEN state_code = 'CA' THEN facility_status = 'LICENSED'
+  WHEN state_code = 'MN' THEN facility_status = 'LICENSED'
+    AND facility_type IN ('Child Care Center', 'Certified Child Care Center')
+  WHEN state_code = 'WA' THEN facility_status = 'Active'
   ELSE facility_status = 'OPEN'
 END;
 

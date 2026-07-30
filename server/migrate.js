@@ -20,8 +20,15 @@ export async function ensureSchema(pool) {
   await pool.query(`
     UPDATE app.care_centers
     SET is_active = CASE
-      WHEN state_code = 'CA'         THEN facility_status = 'LICENSED'
-      WHEN state_code IN ('MN','WA') THEN facility_status = 'Active'
+      WHEN state_code = 'CA' THEN facility_status = 'LICENSED'
+      -- MN's production dataset is licensing data: status 'LICENSED' with
+      -- Family Child Care / Child Care Center / Certified Child Care Center
+      -- types. Only the two center types are surfaced today; this mirrors the
+      -- pre-50-state visibility rule exactly so a backfill never changes what
+      -- MN users see.
+      WHEN state_code = 'MN' THEN facility_status = 'LICENSED'
+        AND facility_type IN ('Child Care Center', 'Certified Child Care Center')
+      WHEN state_code = 'WA' THEN facility_status = 'Active'
       ELSE facility_status = 'OPEN'
     END
     WHERE is_active IS NULL;
