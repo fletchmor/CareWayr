@@ -9,7 +9,6 @@ import {
   ClipboardCheck,
   AlertCircle,
   Building2,
-  Heart,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -59,7 +58,6 @@ interface DaycareDetailProps {
   daycare: Daycare;
   userLocation?: { lat: number; lng: number };
   onClose: () => void;
-  onConcierge?: () => void;
 }
 
 // =============================================================================
@@ -327,7 +325,7 @@ function buildNewsQuery(daycare: Daycare): string {
 // Main Component
 // =============================================================================
 
-export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: DaycareDetailProps) {
+export function DaycareDetail({ daycare, userLocation, onClose }: DaycareDetailProps) {
   const [reports, setReports] = useState<Report[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportsError, setReportsError] = useState<string | null>(null);
@@ -690,14 +688,6 @@ export function DaycareDetail({ daycare, userLocation, onClose, onConcierge }: D
               Call Childcare Center
             </a>
           )}
-          <button
-            type="button"
-            onClick={onConcierge}
-            className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-teal-600 text-white py-3 px-4 rounded-xl font-medium hover:from-teal-600 hover:to-teal-700 transition-all shadow-md"
-          >
-            <Heart className="size-4" aria-hidden="true" />
-            Let CareWayr Help You
-          </button>
           <p className="text-xs text-gray-400 text-center mt-3 leading-relaxed">
             CareWayr is a supplemental resource, not a replacement for your own due diligence. Please verify information independently.
           </p>

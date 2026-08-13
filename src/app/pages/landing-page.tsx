@@ -16,7 +16,6 @@ interface LandingPageProps {
   onAbout: () => void;
   onEmployerBenefits?: () => void;
   onTrust?: () => void;
-  onConcierge?: () => void;
 }
 
 interface Feature {
@@ -81,7 +80,6 @@ const HOW_IT_WORKS_STEPS: HowItWorksStep[] = [
 
 const getFeatures = (
   onLocate?: () => void,
-  onConcierge?: () => void,
   onTrust?: () => void,
   onEmployerBenefits?: () => void,
 ): Feature[] => [
@@ -130,9 +128,7 @@ const getFeatures = (
     imgSrc: "/orange-phone.png",
     title: "Schedule!",
     description: "Request tours and connect directly with childcare centers — all from one place.",
-    hoverStat: "Center hours overlap with work hours. CareWayr's concierge schedules tours so you don't have to choose.",
-    action: onConcierge,
-    actionLabel: "Go to concierge",
+    hoverStat: "Center hours overlap with work hours. CareWayr puts contact details and hours in one place so reaching out is quick.",
     color: { iconBg: "bg-orange-100", iconText: "text-orange-500", hoverBg: "group-hover:bg-orange-200", actionText: "text-orange-500 group-hover:text-orange-600" },
   },
 ];
@@ -437,10 +433,10 @@ function LocateInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
 // Main Component
 // =============================================================================
 
-export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust, onConcierge }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust }: LandingPageProps) {
   const [showLocateInfo, setShowLocateInfo] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const features = getFeatures(() => setShowLocateInfo(true), onConcierge, onTrust, onEmployerBenefits);
+  const features = getFeatures(() => setShowLocateInfo(true), onTrust, onEmployerBenefits);
 
   return (
     <div className="min-h-screen bg-teal-50">
@@ -472,7 +468,6 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
               <NavLink onClick={onEmployerBenefits}>
                 Employer Benefits
               </NavLink>
-              <NavLink onClick={onConcierge}>Concierge</NavLink>
             </div>
             <button
               type="button"
@@ -654,8 +649,7 @@ export function LandingPage({ onGetStarted, onAbout, onEmployerBenefits, onTrust
               { label: "About", onClick: onAbout },
               { label: "Blog", comingSoon: true },
             ]} />
-            <FooterLinkGroup title="Concierge" links={[
-              { label: "Concierge", onClick: onConcierge },
+            <FooterLinkGroup title="Legal" links={[
               { label: "Privacy", onClick: () => setShowPrivacy(true) },
             ]} />
           </div>
