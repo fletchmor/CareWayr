@@ -304,6 +304,7 @@ interface DayScheduleRowProps {
 }
 
 function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
+  const isInvalidRange = schedule.endTime <= schedule.startTime;
   return (
     <motion.div
       initial={{ opacity: 0, y: -10 }}
@@ -331,10 +332,20 @@ function DayScheduleRow({ day, schedule, onUpdate }: DayScheduleRowProps) {
             type="time"
             value={schedule.endTime}
             onChange={(e) => onUpdate("endTime", e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+            aria-invalid={isInvalidRange}
+            className={`w-full px-3 py-2 bg-white border rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:border-transparent ${
+              isInvalidRange
+                ? "border-red-400 focus:ring-red-500"
+                : "border-gray-200 focus:ring-teal-500"
+            }`}
           />
         </div>
       </div>
+      {isInvalidRange && (
+        <p className="mt-2 text-sm text-red-600" role="alert">
+          Pick-up time must be after drop-off time
+        </p>
+      )}
     </motion.div>
   );
 }
@@ -744,6 +755,7 @@ export function NeedsForm({ onSubmit, onBack, initialValues }: NeedsFormProps) {
     children.every((c) => c.age) &&
     careTypes.length > 0 &&
     daySchedules.length > 0 &&
+    daySchedules.every((s) => s.startTime < s.endTime) &&
     locations.some((loc) => loc.resolved !== null);
 
   return (

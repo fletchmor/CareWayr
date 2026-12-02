@@ -119,7 +119,9 @@ export default function facilityRoutes(app) {
       const { facilityNumber } = req.params;
       const { limit = 5 } = req.query;
 
-      if (!facilityNumber) {
+      // Facility numbers are CCLD-issued alphanumeric codes; reject anything else
+      // before it reaches the upstream URL or the cache key.
+      if (!facilityNumber || !/^[A-Za-z0-9-]+$/.test(facilityNumber)) {
         return res.status(400).json({ error: 'facilityNumber is required' });
       }
 

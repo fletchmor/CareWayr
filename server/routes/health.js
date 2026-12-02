@@ -6,6 +6,7 @@ export default function healthRoutes(app, { pool }) {
       `);
       res.json({ status: 'ok', totalCenters: result.rows[0].total });
     } catch (err) {
+      console.error('Health check failed:', err.message);
       res.status(500).json({ status: 'error', message: 'Internal server error' });
     }
   });

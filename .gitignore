@@ -15,6 +15,16 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*.local
+
+# Keys and credential files — nothing here currently, kept as a guardrail
+# against ever committing one by accident
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
 
 # Editor/IDE settings
 .vscode/
@@ -45,7 +55,12 @@ coverage/
 
 CLAUDE.md
 
-docker-compose.yml
-
 .vercel
 database/backups/
+
+# Figma Make scaffold placeholder — never filled in, not part of the project
+guidelines/
+
+# Claude Code "superpowers" plugin session state (brainstorm transcripts, etc.)
+# — ephemeral tool cache, not project content
+.superpowers/

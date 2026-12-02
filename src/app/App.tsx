@@ -7,9 +7,9 @@ import { NeedsForm, type CareNeeds } from "@/app/pages/needs-form";
 import { DaycareMap, type Workplace, type EmployerCompany } from "@/app/components/daycare-map";
 import { DaycareCompare } from "@/app/components/daycare-compare";
 import { AboutPage } from "@/app/pages/about-page";
-import { ConciergePage } from "@/app/pages/concierge-page";
 import { EmployerBenefits } from "@/app/pages/employer-benefits";
 import { NewsPage } from "@/app/pages/news-page";
+import { matchesRequestedHours } from "@/app/utils/hours";
 
 const LIVERMORE_DEFAULT = { lat: 37.68058, lng: -121.76437 };
 
@@ -47,7 +47,7 @@ class ErrorBoundary extends Component<
 }
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-type AppView = "landing" | "needs-form" | "search" | "about" | "concierge" | "employer-benefits" | "news";
+type AppView = "landing" | "needs-form" | "search" | "about" | "employer-benefits" | "news";
 
 interface Filters {
   maxDistance: number;
@@ -129,7 +129,6 @@ export default function App() {
   const [showOnSiteDaycarePins, setShowOnSiteDaycarePins] = useState(false);
   const [selectedEmployerName, setSelectedEmployerName] = useState<string | null>(null);
   const [employerBenefitsPreviousView, setEmployerBenefitsPreviousView] = useState<AppView>("landing");
-  const [conciergePreviousView, setConciergePreviousView] = useState<AppView>("landing");
   const [ebLocationInput, setEbLocationInput] = useState("");
   const [ebLocation, setEbLocation] = useState<{ lat: number; lng: number; label: string } | null>(null);
   const [ebLocationLoading, setEbLocationLoading] = useState(false);
@@ -415,7 +414,7 @@ export default function App() {
       .finally(() => setPinnedTravelLoading(false));
   }, [pinnedDaycare?.id, userLocation.lat, userLocation.lng]);
 
-  // Filter daycares by search query and type (client-side filtering)
+  // Filter daycares by search query, type, and requested hours (client-side filtering)
   const filteredDaycares = useMemo(() => daycares.filter(daycare => {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -427,8 +426,13 @@ export default function App() {
     if (filters.facilityTypes.length > 0) {
       if (!daycare.facilityType || !filters.facilityTypes.includes(daycare.facilityType)) return false;
     }
+    // Hours filter — excludes only centers whose known hours conflict with the
+    // requested schedule; centers without hours data always pass
+    if (careNeeds?.daySchedules?.length) {
+      if (!matchesRequestedHours(daycare.hours, careNeeds.daySchedules)) return false;
+    }
     return true;
-  }), [daycares, searchQuery, filters.facilityTypes]);
+  }), [daycares, searchQuery, filters.facilityTypes, careNeeds?.daySchedules]);
 
   // Toggle daycare comparison (max 3)
   const toggleCompare = (daycare: Daycare) => {
@@ -472,7 +476,6 @@ export default function App() {
           setCurrentView("employer-benefits");
         }}
         onTrust={() => setCurrentView("news")}
-        onConcierge={() => { landingScrollY.current = currentScrollY.current; setConciergePreviousView("landing"); setCurrentView("concierge"); }}
       />
     );
   }
@@ -635,19 +638,6 @@ export default function App() {
   // Show about page
   if (currentView === "about") {
     return <AboutPage onBack={backToLanding} />;
-  }
-
-  // Show concierge page
-  if (currentView === "concierge") {
-    return (
-      <ConciergePage
-        onBack={conciergePreviousView === "search" ? () => setCurrentView("search") : backToLanding}
-        onGetStarted={() => {
-          // Future feature: consultation scheduling
-          alert("Consultation scheduling coming soon! Please contact us directly.");
-        }}
-      />
-    );
   }
 
   // Show needs form
@@ -1101,7 +1091,6 @@ export default function App() {
               onClose={() => {
                 setSelectedDaycare(null);
               }}
-              onConcierge={() => { setConciergePreviousView("search"); setCurrentView("concierge"); }}
             />
           ) : (
             <div className="flex-1 relative">
@@ -1196,7 +1185,6 @@ export default function App() {
               setSelectedDaycare(null);
               setMobileView(mobileReturnTab.current);
             }}
-            onConcierge={() => { setConciergePreviousView("search"); setCurrentView("concierge"); }}
           />
         </div>
       )}
