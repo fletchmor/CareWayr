@@ -14,7 +14,7 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
         return res.status(500).json({ error: 'Google Places API key not configured' });
       }
 
-      const cacheKey = `${name}-${city}-${state}`
+      const cacheKey = `place-find:${name}-${city}-${state}`
       const checkCache = await redis.get(cacheKey)
       if (checkCache) {
         return res.json(checkCache)
@@ -55,13 +55,13 @@ export default function placesRoutes(app, { GOOGLE_PLACES_API_KEY }) {
         return res.status(400).json({ error: "place_id required" });
       }
 
-      const cacheKey = place_id
+      const cacheKey = `place-details:${place_id}`
       const checkCache = await redis.get(cacheKey)
       if (checkCache) {
         return res.json(checkCache)
       }
 
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${place_id}&fields=opening_hours&key=${GOOGLE_PLACES_API_KEY}`;
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(place_id)}&fields=opening_hours&key=${GOOGLE_PLACES_API_KEY}`;
 
       const response = await fetch(url);
       const data = await response.json();

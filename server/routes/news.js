@@ -214,7 +214,7 @@ export default function newsRoutes(app, _deps = {}) {
         .filter(a => a.hasRelevantWord && a.keywordsFound.length > 0 && !a.hasExcludeTerm)
         .sort((a, b) => b.relevanceScore - a.relevanceScore)
         .filter((a, i, arr) => !arr.slice(0, i).some(p => areTitlesSimilar(p.title, a.title)))
-        .map(({ hasExcludeTerm, hasRelevantWord, ...a }) => a)
+        .map(({ hasExcludeTerm: _hasExcludeTerm, hasRelevantWord: _hasRelevantWord, ...a }) => a)
         .slice(0, 15);
 
       const result = {

@@ -181,7 +181,7 @@ interface FeatureCardProps {
 }
 
 function FeatureCard({ feature, index }: FeatureCardProps) {
-  const { iconBg, actionText } = feature.color;
+  const { iconBg } = feature.color;
 
   return (
     <motion.div
